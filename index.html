@@ -334,7 +334,7 @@ function schreib(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
 /* ---- Zustand ---- */
 const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
   best: { ferse: parseInt(lies('fersenkoenig-best', '0'), 10) || 0, haubis: parseInt(lies('rbarcade-haubis-best', '0'), 10) || 0 },
-  spiel: 'ferse', punkte: 0, ton: lies('fersenkoenig-ton', '1') === '1',
+  spiel: 'ferse', punkte: 0, ton: lies('fersenkoenig-ton', '1') === '1', musik: lies('rbarcade-musik', '1') === '1',
   msg: null, teile: [], rekord: false, overT: 0, kopiert: -9, beben: 0, blitz: 0, netz: -9, introEv: 0,
   introTeil: 'logo', mt: 0, hinweis: -9, aufgabe: null, aufOpts: [], aufT: 0, vorMode: '', iu: 0, iuVor: 0, seite: 0, seiteT: 0, dangl: 'Gummistiefel' };
 
@@ -349,7 +349,10 @@ const SPIELE = [
     figur: { blick: 'vorn', mund: 'froh', krone: true }, deko: (x, y) => ball(x + 55, y + 27, true),
     start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
 ];
-/* Ein weiteres Spiel anmelden (siehe spiele.js). */
+/* Reihenfolge der Kacheln. Was hier fehlt, landet vor der versteckten Kachel. */
+const REIHE = ['haubis', 'elfer', 'foto', 'ferse', 'tobi', 'coach', 'brenner', 'imker', 'sheriff', 'capone', 'legionaer', 'bobo', 'hauptmieter', 'inventar', 'admin', 'rute', 'zapf'];
+const reihePlatz = id => id === 'kevin' ? 999 : REIHE.indexOf(id) < 0 ? 998 : REIHE.indexOf(id);
+/* Ein weiteres Spiel anmelden (eine Datei pro Spiel in spiele/). */
 function registriere(P){
   PLUG[P.id] = P;
   if (!P.taste) P.taste = (k, unten) => { if (k === ' ' || k === 'Enter'){ if (unten) P.tipp(null); else if (P.los) P.los(null); } };
@@ -357,6 +360,7 @@ function registriere(P){
   S.best[P.id] = parseInt(lies(P.info.key, '0'), 10) || 0;
   SPIELE.push({ id: P.id, name: P.kachel || P.name, zeile: () => P.kachelZeile || 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
     start: () => { S.spiel = P.id; S.teile = []; if (P.ohneTitel) starte(P); else if (P.intro){ S.mode = P.id + 'Intro'; S.iu = 0; S.iuVor = -1; } else S.mode = P.id + 'Titel'; } });
+  SPIELE.sort((a, b) => reihePlatz(a.id) - reihePlatz(b.id));
 }
 function starte(P){ S.mode = P.id; S.spiel = P.id; S.aufgabe = null; S.teile = []; S.rekord = false; S.msg = null; snd.start(); P.neu(); }
 function titelSchirm(P){
@@ -385,9 +389,14 @@ let ac = null;
 function audio(){
   if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
   if (ac && ac.state === 'suspended') ac.resume();
+  liedAn();
 }
+/* Geräusche im Spiel: hängen am Schalter "Ton". */
 function pieps(f, start = 0, d = .08, vol = .05, f2 = 0, typ = 'square'){
-  if (!ac || !S.ton) return;
+  if (S.ton) klang(f, start, d, vol, f2, typ);
+}
+function klang(f, start = 0, d = .08, vol = .05, f2 = 0, typ = 'square'){
+  if (!ac) return;
   const t = ac.currentTime + start, o = ac.createOscillator(), a = ac.createGain();
   o.type = typ; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -419,18 +428,44 @@ const POLKA = { bpm: 138,
   bass: [98,0,147,0, 98,0,147,0, 98,0,147,0, 98,0,147,0, 131,0,196,0, 131,0,196,0, 147,0,220,0, 147,0,110,123],
   pah:  [0,0,392,0, 0,0,392,0, 0,0,392,0, 0,0,392,0, 0,0,523,0, 0,0,523,0, 0,0,587,0, 0,0,587,0],
   lead: [784,0,784,659, 587,0,494,0, 587,659,587,494, 392,0,0,0, 784,0,784,880, 784,0,659,0, 587,0,740,0, 784,0,0,0] };
+/* Musik als Datei: Liegt neben dieser Seite eine musik.mp3, läuft sie statt der Chiptune-Schleife.
+   Fehlt sie, bleibt es bei der Schleife. Beim Coach spielt immer die Polka. */
+let lied = null, liedDa = false, liedGain = null;
+try {
+  lied = new Audio(); lied.loop = true; lied.preload = 'auto';
+  lied.addEventListener('canplaythrough', () => { liedDa = true; }, { once: true });
+  lied.addEventListener('error', () => { liedDa = false; lied = null; });
+  lied.src = 'musik.mp3?v=1';
+} catch(e){ lied = null; }
+const polkaZeit = () => S.spiel === 'coach' && (S.mode === 'coach' || S.mode === 'coachTitel' || S.mode === 'coachIntro');
+const imSpielLeise = () => S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !polkaZeit());
+const liedSoll = () => !!lied && liedDa && S.musik && S.mode !== 'kalt' && !document.hidden && !polkaZeit();
+function liedAn(){            // darf nur aus einem Tipp heraus starten, deshalb hängt es an audio()
+  if (!lied || !liedDa) return;
+  if (ac && !liedGain){ try { liedGain = ac.createGain(); ac.createMediaElementSource(lied).connect(liedGain).connect(ac.destination); } catch(e){ liedGain = null; } }
+  liedTakt();
+}
+function liedTakt(){
+  if (!lied || !liedDa) return false;
+  const laut = imSpielLeise() ? .22 : .4;
+  if (liedGain) liedGain.gain.value = laut; else { try { lied.volume = laut; } catch(e){} }
+  if (liedSoll()){ if (lied.paused){ const pr = lied.play(); if (pr && pr.catch) pr.catch(() => {}); } }
+  else if (!lied.paused) lied.pause();
+  return !polkaZeit();
+}
 setInterval(() => {
-  if (!ac || !S.ton || ac.state !== 'running' || S.mode === 'kalt') return;
-  const polka = S.spiel === 'coach' && (S.mode === 'coach' || S.mode === 'coachTitel' || S.mode === 'coachIntro'), M = polka ? POLKA : MUSIK;
+  if (liedTakt()) return;
+  if (!ac || !S.musik || ac.state !== 'running' || S.mode === 'kalt' || document.hidden) return;
+  const polka = polkaZeit(), M = polka ? POLKA : MUSIK;
   const d = 60 / M.bpm / (polka ? 4 : 2);
   if (MUSIK.naechste < ac.currentTime) MUSIK.naechste = ac.currentTime + .05;
-  const leise = S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !polka);
+  const leise = imSpielLeise();
   while (MUSIK.naechste < ac.currentTime + .2){
     const i = MUSIK.schritt++ % 32, ab = MUSIK.naechste - ac.currentTime;
-    if (M.bass[i]) pieps(M.bass[i], ab, d * (polka ? 1.6 : .9), .045, 0, 'triangle');
-    if (M.pah && M.pah[i]){ pieps(M.pah[i], ab, d * .8, .012); pieps(M.pah[i] * 1.26, ab, d * .8, .01); }
-    if (M.lead[i] && !leise) pieps(M.lead[i], ab, d * (polka ? 1.5 : .8), polka ? .02 : .014);
-    if (!polka && i % 4 === 2) pieps(7000, ab, .015, .006);
+    if (M.bass[i]) klang(M.bass[i], ab, d * (polka ? 1.6 : .9), .045, 0, 'triangle');
+    if (M.pah && M.pah[i]){ klang(M.pah[i], ab, d * .8, .012); klang(M.pah[i] * 1.26, ab, d * .8, .01); }
+    if (M.lead[i] && !leise) klang(M.lead[i], ab, d * (polka ? 1.5 : .8), polka ? .02 : .014);
+    if (!polka && i % 4 === 2) klang(7000, ab, .015, .006);
     MUSIK.naechste += d;
   }
 }, 50);
@@ -753,12 +788,14 @@ function zeichneMenue(){
     if (S.seite > 0){ px(6, y - 2, 34, 15, GELB); text('<', 23, y + 2, 1, SCHWARZ, 'c'); }
     if (S.seite < seiten - 1){ px(W - 40, y - 2, 34, 15, GELB); text('>', W - 23, y + 2, 1, SCHWARZ, 'c'); }
   }
+  text(S.musik ? 'Musik an' : 'Musik aus', 4, 6, 1, S.musik ? WEISS : '#9a9a9a');
   text(S.ton ? 'Ton an' : 'Ton aus', W - 4, 6, 1, S.ton ? WEISS : '#9a9a9a', 'r');
   px(0, H - 13, W, 13, SCHWARZ); px(0, H - 14, W, 1, GELB);
   const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
   text(LAUFTEXT, -off, H - 10, 1, GELB); text(LAUFTEXT, lw - off, H - 10, 1, GELB);
 }
 function menueDruck(p){
+  if (p && p.x < 62 && p.y < 20){ S.musik = !S.musik; schreib('rbarcade-musik', S.musik ? '1' : '0'); MUSIK.schritt = 0; liedTakt(); pieps(S.musik ? 880 : 440, 0, .06); return; }
   if (p && p.x > W - 60 && p.y < 20){ S.ton = !S.ton; schreib('fersenkoenig-ton', S.ton ? '1' : '0'); if (S.ton) snd.start(); return; }
   const seiten = Math.ceil(SPIELE.length / 6);
   if (p && p.y >= H - 36 && p.y < H - 14){
@@ -1158,7 +1195,7 @@ addEventListener('keydown', e => {
   if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ haubisTipp(null); } else druck(null);
 });
 addEventListener('keyup', e => { if (PLUG[S.mode]) PLUG[S.mode].taste(e.key, false); });
-document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); });
+document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); liedTakt(); });
 </script>
 <script src="spiele/tobi.js?v=6"></script>
 <script src="spiele/coach.js?v=7"></script>
