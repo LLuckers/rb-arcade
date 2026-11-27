@@ -1,0 +1,250 @@
+/* RB ARCADE – Der Legionär (Bensch). Jause holen, solange die Kabelrolle noch da ist. Siehe ENTWICKLER.md */
+(() => {
+  const SPR = {
+    jause: ['Leberkässemmel', 'Wurstsemmel', 'Extrawurst', 'Gurkerl', 'Speckbrot', 'Käsekrainer', 'Leberkäs warm',
+            'Schnitzelsemmel', 'Almdudler', 'Topfengolatsche', 'Senf extra', 'Pfefferoni'],
+    knapp: ['Knapp! Der pfeift ganz unschuldig.', 'Der schaut sich nur die Kabel an.', 'Rein zufällig da, sagt er.',
+            'Der war schon fast dran.', 'Zu nah. Viel zu nah.', 'Der tut so, als wär er ein Zaun.'],
+    hunger: ['Magen knurrt! Kurz schauen.', 'Der Leberkäs ruft.', 'Hunger! Er dreht sich um.', 'Ohne Jause kein Profi.'],
+  };
+  /* Wer war es? Jedes Mal ein anderer. [Satz, Zusatz] */
+  const TAETER = [
+    ['der Ferscherlkönig', 'Mit der Ferse weggekickt.'],
+    ['die Lebensversicherung', 'Wer sonst. Er macht eh alles.'],
+    ['der Coach Miniskus', 'Trotz Knie. Respekt.'],
+    ['der Dauerbrenner', 'Für den nächsten Kachelofen.'],
+    ['der Bobo-Baumeister', 'Upcycling, sagt er.'],
+    ['der Polizzen-Imker', 'Ist eh versichert.'],
+    ['der Hauptmieter', 'Hängt jetzt in der WG.'],
+    ['der Slow-Capone', 'Ganz gemütlich.'],
+    ['der stille Admin', 'Hat nichts dazu gesagt.'],
+    ['der Rutenhalter', 'Als neue Angelschnur.'],
+    ['das Inventar', 'War eh schon da.'],
+    ['der Scheiben-Sheriff', 'Mit Vollgas.'],
+    ['Kevin', 'Wer auch immer das ist.'],
+  ];
+  const BALKEN = 1.15;                         // Sekunden pro Jause
+  const RX = 90, RY = () => Math.round(H * .53);   // Kabelrolle (Mitte)
+  const BENSCH = { hemd: '#263f8a', aermel: '#f57c00', haar: '#3b2a1a' };
+  let Z, letzter = -1;
+
+  function scheibe(cx, cy, r, c){ for (let dy = -r; dy <= r; dy++){ const w = Math.round(Math.sqrt(r * r - dy * dy)); px(cx - w, cy + dy, w * 2 + 1, 1, c); } }
+  function rolle(x, y){
+    px(x - 8, y + 8, 17, 2, 'rgba(0,0,0,.3)');
+    scheibe(x, y, 8, '#3a3a3a'); scheibe(x, y, 7, '#111'); scheibe(x, y, 5, '#262626'); scheibe(x, y, 4, '#111');
+    scheibe(x, y, 2, '#9e9e9e'); px(x, y, 1, 1, '#555'); px(x - 5, y - 6, 3, 1, '#666');
+    px(x + 5, y + 5, 6, 1, '#111'); px(x + 10, y + 3, 3, 4, '#f57c00'); px(x + 13, y + 4, 1, 1, '#bdbdbd'); px(x + 13, y + 6, 1, 1, '#bdbdbd');
+  }
+  function szene(ry){
+    px(0, 0, W, H, '#8ec9f0');
+    px(22, 30, 16, 4, WEISS); px(26, 27, 9, 3, WEISS); px(128, 40, 20, 4, WEISS); px(133, 37, 10, 3, WEISS);
+    for (let y = ry - 86, i = 0; y < H; y += 20, i++) px(0, y, W, 20, i % 2 ? '#43a047' : '#388e3c');
+    px(0, ry - 92, W, 6, '#eeeeee'); for (let x = 4; x < W; x += 24) px(x, ry - 92, 12, 6, '#d32f2f');
+    // Jausenstand
+    figur(124, ry - 49, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: '#9e9e9e', mund: 'froh' });
+    px(30, ry - 104, 3, 44, '#6d4c41'); px(147, ry - 104, 3, 44, '#6d4c41');
+    for (let i = 0; i < 12; i++){ const c = i % 2 ? WEISS : '#d32f2f'; px(24 + i * 11, ry - 110, 11, 13, c); px(25 + i * 11, ry - 97, 9, 2, c); }
+    px(26, ry - 64, 128, 4, '#a1887f'); px(28, ry - 60, 124, 26, '#795548'); px(28, ry - 60, 124, 2, '#5d4037'); px(28, ry - 44, 124, 1, '#6d4c41');
+    px(56, ry - 57, 68, 13, '#ffe0b2'); text('Leberkäs', 90, ry - 54, 1, '#5d4037', 'c');
+    px(36, ry - 71, 26, 7, '#c9765a'); px(36, ry - 71, 26, 2, '#8d4a2f'); px(48, ry - 71, 1, 7, '#e8a48a');
+    for (let i = 0; i < 3; i++){ const sx = 68 + i * 9; px(sx, ry - 69, 8, 5, '#d9a441'); px(sx + 1, ry - 70, 6, 1, '#d9a441'); px(sx + 2, ry - 68, 4, 1, '#f3d27a'); }
+    px(102, ry - 73, 4, 9, GELB); px(103, ry - 75, 2, 2, '#d32f2f');
+    px(136, ry - 74, 4, 10, '#2e7d32'); px(137, ry - 77, 2, 3, '#2e7d32');
+  }
+  function blase(s, x, y){ const w = tw(s) + 6; px(x, y, w, 11, WEISS); px(x + 2, y + 11, 3, 2, WEISS); text(s, x + 3, y + 2, 1, SCHWARZ); }
+  function note(x, y){ px(x, y, 2, 2, WEISS); px(x + 1, y - 4, 1, 4, WEISS); px(x + 2, y - 4, 2, 1, WEISS); }
+  function lage(d, ry){ return { x: RX + d.ux * d.d, y: ry + d.uy * d.d }; }
+  /* Maskierter Dieb ohne Rundenzustand (auch fürs Intro). x = Mitte, y = Füße */
+  function diebFigur(rx, y, o){
+    const { blick, kopf = 0, spiegel } = o;
+    if (spiegel){ g.save(); g.translate(rx * 2, 0); g.scale(-1, 1); }
+    figur(rx, y, { blick, bein: o.bein || 0, kopf, hemd: '#37474f', aermel: '#212121', haar: o.haar || '#2b2b2b', arme: o.traegt ? 'hoch' : '' });
+    const ky = Math.round(y) - 25 + kopf;
+    px(rx - 4, ky - 1, 8, 3, '#212121');
+    if (blick !== 'hinten') px(rx - 4, ky + 2, 8, 2, SCHWARZ);
+    if (blick === 'vorn'){ px(rx - 2, ky + 3, 1, 1, WEISS); px(rx + 1, ky + 3, 1, 1, WEISS); if (o.pfeift) px(rx - 1, ky + 5, 2, 2, '#5a2a12'); }
+    else if (blick === 'seite') px(rx + 2, ky + 3, 1, 1, WEISS);
+    else px(rx - 4, ky + 2, 8, 1, SCHWARZ);
+    if (spiegel) g.restore();
+    if (o.traegt) rolle(rx, Math.round(y) - 32);
+  }
+  function dieb(d, ry){
+    const { x, y } = lage(d, ry), flieht = d === Z.dieb && Z.ph === 'klau';
+    const steht = !flieht && (Z.ph !== 'spiel' || !Z.weg);
+    let blick = 'vorn', spiegel = false;
+    const quer = Math.abs(d.ux) > Math.abs(d.uy) * .8;
+    if (flieht){ if (quer){ blick = 'seite'; spiegel = d.ux < 0; } }
+    else if (!steht){ if (quer){ blick = 'seite'; spiegel = d.ux > 0; } else blick = 'hinten'; }
+    const geht = flieht || !steht || (Z.ph === 'spiel' && d.frz > .4 && d.d < d.d0);
+    const bein = geht ? 1 + Math.floor(S.t * (flieht ? 14 : steht ? 4 : 8) + d.ph) % 2 : 0;
+    const kopf = steht ? 0 : 1, rx = Math.round(x);
+    diebFigur(rx, y, { blick, bein, kopf, spiegel, haar: d.haar, traegt: flieht, pfeift: steht });
+    if (steht && Z.ph === 'spiel') note(rx + 6, Math.round(y) - 30 - Math.floor((S.t * 12 + d.ph * 5) % 10));
+  }
+  function balken(x, y, w, p, c){ px(x, y, w, 7, '#333'); px(x + 1, y + 1, Math.round((w - 2) * clamp(p, 0, 1)), 5, c); }
+  function ansage(s){ Z.ansage = { zeilen: umbruch(s, 26).slice(0, 2), t: 1.6 }; }
+  function spawn(){
+    const ry = RY(), seite = Z.diebe.length === 0 ? wahl(['l', 'r']) : wahl(['l', 'r', 'u']);
+    let sx, sy;
+    if (seite === 'l'){ sx = -8; sy = rnd(ry - 6, H - 34); }
+    else if (seite === 'r'){ sx = W + 8; sy = rnd(ry - 6, H - 34); }
+    else { sx = rnd(16, W - 36); sy = H + 4; }
+    const dx = sx - RX, dy = sy - ry, l = Math.hypot(dx, dy);
+    Z.diebe.push({ ux: dx / l, uy: dy / l, d: l, d0: l, v: rnd(.8, 1.25), frz: 9, ph: rnd(0, 6), haar: wahl(HAARE) });
+  }
+  function umdrehen(){
+    Z.dreh = Math.min(1.1, .35 + Z.zeit * .02); Z.umT = 0;
+    if (Z.diebe.length){ pieps(1500, 0, .12, .025, 1900, 'sine'); pieps(1900, .16, .18, .025, 1300, 'sine'); }
+    const nah = Math.min(999, ...Z.diebe.map(d => d.d));
+    if (nah < 30){ ansage(wahl(SPR.knapp)); S.beben = .15; }
+  }
+  function klau(d){
+    Z.ph = 'klau'; Z.pt = 0; Z.dieb = d; Z.halt = false; Z.ansage = null; Z.schwebe = [];
+    let i; do i = Math.floor(Math.random() * TAETER.length); while (i === letzter); letzter = i;
+    Z.taeter = TAETER[i];
+    S.beben = .4; snd.fehler();
+  }
+
+  registriere({
+    id: 'legionaer', name: 'Der Legionär', titel: ['Der', 'Legionär'],
+    hilfe: ['Finger halten = Jause holen', 'Loslassen = umdrehen.', 'Dann erstarren die Diebe.', 'Rolle weg = aus.'],
+    figur: Object.assign({ blick: 'vorn' }, BENSCH),
+    deko: (x, y) => { rolle(x + 64, y + 22); px(x + 12, y + 25, 8, 5, '#d9a441'); px(x + 13, y + 24, 6, 1, '#d9a441'); },
+    info: { key: 'rbarcade-legionaer-best', titel: 'Gstohln!',
+      raenge: [[25, 'Der Legionär', 'Volle Jause, Rolle bewacht. So geht Kampfmannschaft.'],
+               [18, 'Meisterbetrieb', 'Satt und fast ordentlich. Fast.'],
+               [12, 'Geselle', 'Die Semmeln waren es wert. Die Rolle nicht.'],
+               [6, 'Lehrbub', 'Jause gut, Kabel weg. Das lernst du noch.'],
+               [1, 'Wackelkontakt', 'Eine Semmel gegen eine Rolle. Schlechter Tausch.'],
+               [0, 'Kurzschluss', 'Keine Jause. Kabel trotzdem weg.']],
+      wort: n => n === 1 ? 'Jause geholt' : 'Jausen geholt',
+      teil: n => `Der Legionär: ${n} ${n === 1 ? 'Jause' : 'Jausen'} geholt, dann Kabel gstohln` },
+    punkte: () => Z.punkte, dbg: () => Z,
+    hintergrund: () => { const ry = RY(); szene(ry); rolle(RX, ry); gross(RX, ry - 14, Object.assign({ blick: 'hinten', arme: 'hoch' }, BENSCH), 2); },
+    introDauer: 2.4,
+    intro(u){
+      const ry = RY(), weg = u >= 1.5;
+      szene(ry);
+      // Dieb: schleicht von links zur Rolle, schnappt sie, rennt zurück
+      let dx = -12, traegt = false, spiegel = false, bein = 0;
+      if (u < .8){ dx = lerp(-12, RX - 12, u / .8); bein = 1 + Math.floor(u * 8) % 2; }
+      else if (u < .95) dx = RX - 12;
+      else if (u < 1.45){ dx = lerp(RX - 12, -24, (u - .95) / .5); traegt = true; spiegel = true; bein = 1 + Math.floor(u * 14) % 2; }
+      if (u < .87) rolle(RX, ry); else scheibe(RX, ry, 8, 'rgba(0,0,0,.14)');
+      const bensch = () => {
+        const o = Object.assign({}, BENSCH);
+        if (weg){ o.blick = 'vorn'; o.arme = u < 1.8 ? 'breit' : ''; o.mund = 'traurig'; }
+        else { o.blick = 'hinten'; o.arme = 'hoch'; o.kopf = Math.floor(u * 6) % 2; }
+        gross(RX, ry - 14, o, 2);
+      };
+      const dieb = () => { if (u < 1.45) diebFigur(Math.round(dx), ry + 2, { blick: 'seite', bein, kopf: 1, spiegel, traegt }); };
+      bensch(); dieb();
+      if (!weg && u > .2) blase('Mmh!', RX + 14, ry - 76);
+      if (weg){ blase('?', RX + 16, ry - 74); if (u > 1.9) blase('?', RX - 26, ry - 70); }
+      if (introKreuzt(.25) || introKreuzt(.55)) pieps(330, 0, .05, .04);
+      if (introKreuzt(.87)) pieps(1500, 0, .12, .025, 1900, 'sine');
+      if (introKreuzt(1.5)) snd.fehler();
+    },
+    neu(){
+      Z = { punkte: 0, zeit: 0, halt: false, weg: false, dreh: 0, haltT: 0, balken: 0, magen: 1, zwang: 0,
+            diebe: [], spawnT: 1.2, ph: 'spiel', pt: 0, umT: 9, taeter: null, dieb: null, schwebe: [], ansage: null };
+    },
+    tipp(){
+      if (Z.ph === 'aufdeck'){ if (Z.pt > 1) Z.pt = 99; return; }
+      if (Z.ph === 'spiel') Z.halt = true;
+    },
+    los(){ Z.halt = false; },
+    update(dt){
+      for (const s of Z.schwebe){ s.y -= 16 * dt; s.t -= dt; }
+      Z.schwebe = Z.schwebe.filter(s => s.t > 0);
+      if (Z.ansage && (Z.ansage.t -= dt) <= 0) Z.ansage = null;
+      const ry = RY();
+      if (Z.ph === 'klau'){
+        Z.pt += dt; Z.dieb.d += 120 * dt;
+        if (Z.pt > 1.9){
+          Z.ph = 'aufdeck'; Z.pt = 0; snd.klingel();
+          S.msg = { kopf: 'Der Täter', zeilen: umbruch(`Es war ${Z.taeter[0]}. ${Z.taeter[1]}`, 26) };
+        }
+        return;
+      }
+      if (Z.ph === 'aufdeck'){
+        Z.pt += dt;
+        if (Z.pt > 3.4){ Z.ph = 'aus'; S.msg = null; ende(); }
+        return;
+      }
+      if (Z.ph !== 'spiel') return;
+      Z.zeit += dt;
+      if (Z.dreh > 0) Z.dreh -= dt;
+      if (Z.zwang > 0) Z.zwang -= dt;
+      const weg = (Z.halt && Z.dreh <= 0) || Z.zwang > 0;
+      if (Z.weg && !weg) umdrehen();
+      if (!Z.weg && weg) Z.haltT = 0;
+      Z.weg = weg; Z.umT += dt;
+      if (weg){
+        Z.haltT += dt;
+        if (Z.halt){
+          Z.balken += dt / BALKEN; Z.magen = Math.min(1, Z.magen + dt * .45);
+          if (Z.balken >= 1){
+            Z.balken -= 1; Z.punkte++; Z.magen = Math.min(1, Z.magen + .2);
+            Z.schwebe.push({ s: '+1 ' + wahl(SPR.jause), x: RX, y: ry - 80, t: 1.1 });
+            pieps(523, 0, .06, .05); pieps(784, .07, .08, .05);
+          }
+        }
+      } else {
+        Z.magen -= dt / Math.max(3, 6.5 - Z.zeit * .08);
+        if (Z.magen <= 0){ Z.magen = .45; Z.zwang = .9; ansage(wahl(SPR.hunger)); pieps(110, 0, .25, .06, 70, 'sawtooth'); }
+      }
+      Z.spawnT -= dt;
+      if (Z.spawnT <= 0 && Z.diebe.length < Math.min(6, 1 + Math.floor(Z.zeit / 7))){
+        spawn(); Z.spawnT = Math.max(.8, 2.6 - Z.zeit * .05) * rnd(.8, 1.2);
+      }
+      const tempo = Math.min(48, 11 + Z.zeit * .8) * (1 + Math.min(.5, Z.haltT * .1));
+      for (const d of Z.diebe){
+        if (weg){ d.frz = 0; d.d -= tempo * d.v * dt; }
+        else { d.frz += dt; if (d.frz > .4) d.d = Math.min(d.d0, d.d + 20 * dt); }
+        if (d.d < 9){ d.d = 9; klau(d); return; }
+      }
+    },
+    zeichne(){
+      const ry = RY();
+      szene(ry);
+      const obj = [];
+      const o = Object.assign({}, BENSCH);
+      if (Z.ph !== 'spiel'){ o.blick = 'vorn'; o.arme = 'breit'; o.mund = 'traurig'; }
+      else if (Z.weg){ o.blick = 'hinten'; o.arme = Z.halt ? 'hoch' : ''; o.kopf = Z.halt ? Math.floor(S.t * 6) % 2 : 0; }
+      else { o.blick = 'vorn'; o.arme = Z.umT < .35 ? 'breit' : ''; }
+      obj.push({ y: ry - 14, f: () => gross(RX, ry - 14, o, 2) });
+      if (Z.ph === 'spiel') obj.push({ y: ry + 8, f: () => rolle(RX, ry) });
+      for (const d of Z.diebe) if (d !== Z.dieb || Z.ph === 'klau') obj.push({ y: lage(d, ry).y, f: () => dieb(d, ry) });
+      obj.sort((a, b) => a.y - b.y).forEach(q => q.f());
+      if (Z.ph === 'spiel' && !Z.weg && Z.umT < .6) blase('He!', RX + 14, ry - 76);
+      else if (Z.ph === 'spiel' && !Z.weg && Z.halt && Z.dreh > 0) blase('...', RX + 14, ry - 76);
+      else if (Z.ph !== 'spiel') blase('Hallo?!', RX + 14, ry - 76);
+      for (const s of Z.schwebe){ const w = tw(s.s) + 4; px(s.x - w / 2, s.y - 2, w, 11, 'rgba(0,0,0,.6)'); text(s.s, s.x, s.y, 1, GELB, 'c'); }
+      kopfzeile('Jause', pad3(Z.punkte), '');
+      px(0, 19, W, 13, 'rgba(0,0,0,.6)');
+      const leer = Z.magen < .3, blink = Math.floor(S.t * 6) % 2;
+      text('Semmel', 4, 22, 1, WEISS); balken(42, 22, 46, Z.balken, '#e0875f');
+      text('Magen', 96, 22, 1, leer && blink ? '#ff5252' : WEISS); balken(128, 22, 48, Z.magen, leer ? '#ff5252' : GELB);
+      if (Z.ph === 'spiel'){
+        const by = H - 52;
+        if (Z.ansage){ const n = Z.ansage.zeilen.length; px(8, by, W - 16, n * 9 + 6, SCHWARZ); Z.ansage.zeilen.forEach((l, i) => text(l, W / 2, by + 4 + i * 9, 1, GELB, 'c')); }
+        else if (Z.punkte < 2){ px(16, by, W - 32, 15, SCHWARZ); text(Z.halt ? 'Loslassen = umdrehen' : 'Halten = Jause holen', W / 2, by + 4, 1, GELB, 'c'); }
+      }
+      if (Z.ph === 'klau' && Math.floor(S.t * 8) % 2){
+        px(0, ry - 132, W, 56, 'rgba(0,0,0,.6)');
+        text('Kabel', W / 2 + 2, ry - 126, 3, SCHWARZ, 'c'); text('Kabel', W / 2, ry - 128, 3, GELB, 'c');
+        text('gstohln!', W / 2 + 2, ry - 101, 3, SCHWARZ, 'c'); text('gstohln!', W / 2, ry - 103, 3, GELB, 'c');
+      }
+      if (Z.ph === 'aufdeck' && S.msg){
+        px(0, 0, W, H, 'rgba(0,0,0,.55)');
+        kasten(S.msg.kopf, S.msg.zeilen, WEISS);
+        const h = 28 + S.msg.zeilen.length * 9 + 5, unten = Math.round(H * .37 + h / 2);
+        const fy = Math.min(H - 34, unten + 72), name = Z.taeter[0][0].toUpperCase() + Z.taeter[0].slice(1);
+        gross(RX, fy, Object.assign({ blick: 'vorn', arme: 'hoch', mund: 'froh' }, aussehen(name)), 2);
+        rolle(RX, fy - 60);
+        const w = tw(name) + 6; px(RX - w / 2, fy + 3, w, 11, GELB); text(name, RX, fy + 5, 1, SCHWARZ, 'c');
+      }
+    },
+  });
+})();

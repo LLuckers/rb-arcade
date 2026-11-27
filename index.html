@@ -102,6 +102,11 @@ const AUSREDE = [
    'und Schmöli war schuld', 'und das zählt nicht', 'und Klaus hat geraucht', 'und Kevin war auch da'],
 ];
 
+/* Dangl (der Rutenhalter) vergibt nach jedem Abpfiff einen Spitznamen. Höchstens 24 Zeichen. */
+const DANGL = ['Gummistiefel', 'Köderwurm', 'Wurmbader', 'Blinker ohne Haken', 'Kescher mit Loch', 'Leerer Setzkescher',
+  'Karpfen auf Landgang', 'Posenzupfer', 'Grundel', 'Weissfisch', 'Schnurverdreher', 'Ufersitzer', 'Fehlbiss', 'Beifang',
+  'Totes Rotauge', 'Plastikschwimmer', 'Schneider', 'Hänger am Grund', 'Laichkraut', 'Nasser Wurm'];
+
 /* Ausreden zum Aufgeben (weisse Fahne unten rechts). Höchstens 26 Zeichen. */
 const AUFGABE = ['Muss dringend aufs Klo', 'Akku ist gleich leer', 'Der Wirt ruft schon', 'Das Knie zwickt', 'Mein Bier wird warm',
   'Der Chef schaut zu', 'Daumen verkrampft', 'Das Spiel ist kaputt', 'War nur zum Aufwärmen', 'Ich lass euch gewinnen',
@@ -244,6 +249,7 @@ const GL = {
  '+':'...../..#../..#../#####/..#../..#../.....','=':'...../...../#####/...../#####/...../.....',
  "'":'..#../..#../...../...../...../...../.....','"':'.#.#./.#.#./...../...../...../...../.....',
  '%':'##..#/##..#/...#./..#../.#.../#..##/#..##','/':'....#/....#/...#./..#../.#.../#..../#....',
+ '#':'.#.#./.#.#./#####/.#.#./#####/.#.#./.#.#.','&':'.##../#..#./#.#../.#.../#.#.#/#..#./.##.#',
  '<':'...#./..#../.#.../#..../.#.../..#../...#.','>':'.#.../..#../...#./....#/...#./..#../.#...',
  '(':'...#./..#../.#.../.#.../.#.../..#../...#.',')':'.#.../..#../...#./...#./...#./..#../.#...',
 };
@@ -281,7 +287,7 @@ const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
   best: { ferse: parseInt(lies('fersenkoenig-best', '0'), 10) || 0, haubis: parseInt(lies('rbarcade-haubis-best', '0'), 10) || 0 },
   spiel: 'ferse', punkte: 0, ton: lies('fersenkoenig-ton', '1') === '1',
   msg: null, teile: [], rekord: false, overT: 0, kopiert: -9, beben: 0, blitz: 0, netz: -9, introEv: 0,
-  introTeil: 'logo', mt: 0, hinweis: -9, aufgabe: null, aufOpts: [], aufT: 0, vorMode: '' };
+  introTeil: 'logo', mt: 0, hinweis: -9, aufgabe: null, aufOpts: [], aufT: 0, vorMode: '', iu: 0, iuVor: 0, seite: 0, seiteT: 0, dangl: 'Gummistiefel' };
 
 /* Die Sammlung: weitere Spiele hier eintragen und bereit auf true stellen. */
 const PLUG = {};
@@ -292,22 +298,24 @@ const SPIELE = [
   { id: 'haubis', name: 'Haubis- Hotline', zeile: () => 'Bestwert ' + pad3(S.best.haubis), bereit: true,
     figur: { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', haar: '#2b2b2b' },
     deko: (x, y) => { px(x + 52, y + 14, 7, 12, SCHWARZ); px(x + 53, y + 15, 5, 8, GELB); px(x + 52, y + 13, 7, 1, '#555'); },
-    start: () => { S.mode = 'haubisTitel'; S.teile = []; } },
+    start: () => { S.spiel = 'haubis'; S.mode = 'haubisIntro'; S.iu = 0; S.iuVor = -1; S.teile = []; } },
 ];
 /* Ein weiteres Spiel anmelden (siehe spiele.js). */
 function registriere(P){
   PLUG[P.id] = P;
+  if (!P.taste) P.taste = (k, unten) => { if (k === ' ' || k === 'Enter'){ if (unten) P.tipp(null); else if (P.los) P.los(null); } };
   INFO[P.id] = Object.assign({ neu: () => starte(P), szene: () => P.zeichne() }, P.info);
   S.best[P.id] = parseInt(lies(P.info.key, '0'), 10) || 0;
-  SPIELE.push({ id: P.id, name: P.name, zeile: () => 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
-    start: () => { S.mode = P.id + 'Titel'; S.teile = []; } });
+  SPIELE.push({ id: P.id, name: P.kachel || P.name, zeile: () => P.kachelZeile || 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
+    start: () => { S.spiel = P.id; S.teile = []; if (P.ohneTitel) starte(P); else if (P.intro){ S.mode = P.id + 'Intro'; S.iu = 0; S.iuVor = -1; } else S.mode = P.id + 'Titel'; } });
 }
 function starte(P){ S.mode = P.id; S.spiel = P.id; S.aufgabe = null; S.teile = []; S.rekord = false; S.msg = null; snd.start(); P.neu(); }
 function titelSchirm(P){
   P.hintergrund();
   px(0, 0, W, 132 + P.hilfe.length * 11, 'rgba(0,0,0,.55)');
   text('< Menü', 4, 6, 1, WEISS);
-  P.titel.forEach((l, i) => { text(l, W / 2 + 2, 30 + i * 26, 3, SCHWARZ, 'c'); text(l, W / 2, 28 + i * 26, 3, GELB, 'c'); });
+  const tg = P.titel.some(l => tw(l, 3) > W - 14) ? 2 : 3;   // zu lange Titel eine Stufe kleiner
+  P.titel.forEach((l, i) => { text(l, W / 2 + 2, 30 + i * 26, tg, SCHWARZ, 'c'); text(l, W / 2, 28 + i * 26, tg, GELB, 'c'); });
   P.hilfe.forEach((l, i) => text(l, W / 2, 90 + i * 11, 1, WEISS, 'c'));
   const y = 96 + P.hilfe.length * 11;
   text('Bestwert ' + pad3(S.best[P.id]), W / 2, y, 1, GELB, 'c');
@@ -358,16 +366,22 @@ const snd = {
 const MUSIK = { bpm: 126, schritt: 0, naechste: 0,
   bass: [110,0,110,165, 110,0,131,165,  98,0,98,147, 98,0,123,147,  87,0,87,131, 87,0,110,131,  98,0,98,147, 98,123,147,196],
   lead: [659,0,523,0, 440,0,523,659,  587,0,494,0, 392,0,494,587,  523,0,440,0, 349,0,440,523,  587,494,587,0, 659,0,784,0] };
+const POLKA = { bpm: 138,
+  bass: [98,0,147,0, 98,0,147,0, 98,0,147,0, 98,0,147,0, 131,0,196,0, 131,0,196,0, 147,0,220,0, 147,0,110,123],
+  pah:  [0,0,392,0, 0,0,392,0, 0,0,392,0, 0,0,392,0, 0,0,523,0, 0,0,523,0, 0,0,587,0, 0,0,587,0],
+  lead: [784,0,784,659, 587,0,494,0, 587,659,587,494, 392,0,0,0, 784,0,784,880, 784,0,659,0, 587,0,740,0, 784,0,0,0] };
 setInterval(() => {
   if (!ac || !S.ton || ac.state !== 'running' || S.mode === 'kalt') return;
-  const d = 60 / MUSIK.bpm / 2;
+  const polka = S.spiel === 'coach' && (S.mode === 'coach' || S.mode === 'coachTitel' || S.mode === 'coachIntro'), M = polka ? POLKA : MUSIK;
+  const d = 60 / M.bpm / (polka ? 4 : 2);
   if (MUSIK.naechste < ac.currentTime) MUSIK.naechste = ac.currentTime + .05;
-  const imSpiel = S.mode === 'spiel' || S.mode === 'haubis';
+  const leise = S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !polka);
   while (MUSIK.naechste < ac.currentTime + .2){
     const i = MUSIK.schritt++ % 32, ab = MUSIK.naechste - ac.currentTime;
-    if (MUSIK.bass[i]) pieps(MUSIK.bass[i], ab, d * .9, .045, 0, 'triangle');
-    if (MUSIK.lead[i] && !imSpiel) pieps(MUSIK.lead[i], ab, d * .8, .014);
-    if (i % 4 === 2) pieps(7000, ab, .015, .006);
+    if (M.bass[i]) pieps(M.bass[i], ab, d * (polka ? 1.6 : .9), .045, 0, 'triangle');
+    if (M.pah && M.pah[i]){ pieps(M.pah[i], ab, d * .8, .012); pieps(M.pah[i] * 1.26, ab, d * .8, .01); }
+    if (M.lead[i] && !leise) pieps(M.lead[i], ab, d * (polka ? 1.5 : .8), polka ? .02 : .014);
+    if (!polka && i % 4 === 2) pieps(7000, ab, .015, .006);
     MUSIK.naechste += d;
   }
 }, 50);
@@ -528,6 +542,7 @@ function fehler(typ){
 }
 function ende(){
   const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : S.spiel === 'haubis' ? Hb.zusagen : PLUG[S.spiel].punkte();
+  S.dangl = wahl(DANGL);
   S.punkte = n; S.mode = 'over'; S.overT = S.t; S.rekord = false;
   if (n > S.best[S.spiel]){ S.best[S.spiel] = n; S.rekord = true; schreib(I.key, String(n)); }
   const auf = S.aufgabe; snd.aus(); dreh(); S.aufgabe = auf;
@@ -649,7 +664,7 @@ function zeichneIntro(){
   if (u >= 2.7){ S.mode = 'titel'; }
 }
 function kachel(i){
-  const h = 58 + Math.round((H - 300) * .12), y0 = 95 + Math.round((H - 300) * .1);
+  const h = 54 + Math.round((H - 300) * .11), y0 = 94 + Math.round((H - 300) * .08);
   return { x: 4 + (i % 2) * 88, y: y0 + Math.floor(i / 2) * (h + 3), w: 84, h };
 }
 const KARTE_H = 36;
@@ -671,16 +686,24 @@ function zeichneMenue(){
   let x = W / 2 - tw(name, 3) / 2;
   [...name].forEach((ch, i) => { text(ch, x, ty, 3, hell === i ? WEISS : GELB); x += 18; });
   text('Rauschebarts Erben seit 2011', W / 2, 82, 1, WEISS, 'c');
-  SPIELE.forEach((sp, i) => {
-    const k = kachel(i), rein = clamp((u - .3 - i * .08) / .25, 0, 1);
+  const seiten = Math.ceil(SPIELE.length / 6); S.seite = clamp(S.seite, 0, seiten - 1);
+  const ab = Math.max(S.mt + .3, S.seiteT);
+  SPIELE.slice(S.seite * 6, S.seite * 6 + 6).forEach((sp, i) => {
+    const k = kachel(i), rein = clamp((S.t - ab - i * .06) / .2, 0, 1);
     const kx = k.x + (i % 2 ? 1 : -1) * Math.round((1 - rein) * (1 - rein) * 100);
     px(kx, k.y, k.w, k.h, GELB); px(kx + 2, k.y + 2, k.w - 4, k.h - 4, SCHWARZ);
-    figur(kx + k.w / 2, k.y + 31, Object.assign({ hupf: Math.floor(S.t * 5 + i) % 2 }, sp.figur));
-    if (sp.deko) sp.deko(kx, k.y);
+    figur(kx + k.w / 2, k.y + 28, Object.assign({ hupf: Math.floor(S.t * 5 + i) % 2 }, sp.figur));
+    if (sp.deko) sp.deko(kx, k.y - 3);
     const zeilen = umbruch(sp.name, 13).slice(0, 2);
-    zeilen.forEach((l, j) => text(l, kx + k.w / 2, k.y + (zeilen.length > 1 ? 33 : 36) + j * 8, 1, GELB, 'c'));
-    text(sp.zeile(), kx + k.w / 2, k.y + k.h - 10, 1, WEISS, 'c');
+    zeilen.forEach((l, j) => text(l, kx + k.w / 2, k.y + (zeilen.length > 1 ? 29 : 32) + (k.h >= 60 ? 4 : 0) + j * 8, 1, GELB, 'c'));
+    text(sp.zeile(), kx + k.w / 2, k.y + k.h - 9, 1, WEISS, 'c');
   });
+  if (seiten > 1){
+    const y = H - 30;
+    text('Seite ' + (S.seite + 1) + '/' + seiten, W / 2, y + 4, 1, WEISS, 'c');
+    if (S.seite > 0){ px(6, y - 2, 34, 15, GELB); text('<', 23, y + 2, 1, SCHWARZ, 'c'); }
+    if (S.seite < seiten - 1){ px(W - 40, y - 2, 34, 15, GELB); text('>', W - 23, y + 2, 1, SCHWARZ, 'c'); }
+  }
   text(S.ton ? 'Ton an' : 'Ton aus', W - 4, 6, 1, S.ton ? WEISS : '#9a9a9a', 'r');
   px(0, H - 13, W, 13, SCHWARZ); px(0, H - 14, W, 1, GELB);
   const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
@@ -688,8 +711,15 @@ function zeichneMenue(){
 }
 function menueDruck(p){
   if (p && p.x > W - 60 && p.y < 20){ S.ton = !S.ton; schreib('fersenkoenig-ton', S.ton ? '1' : '0'); if (S.ton) snd.start(); return; }
-  let sp = SPIELE[0];
-  if (p) sp = SPIELE.find((x, i) => { const k = kachel(i); return p.x >= k.x && p.x < k.x + k.w && p.y >= k.y && p.y < k.y + k.h; });
+  const seiten = Math.ceil(SPIELE.length / 6);
+  if (p && p.y >= H - 36 && p.y < H - 14){
+    if (p.x < 50 && S.seite > 0){ S.seite--; S.seiteT = S.t; pieps(659, 0, .05); }
+    else if (p.x > W - 50 && S.seite < seiten - 1){ S.seite++; S.seiteT = S.t; pieps(784, 0, .05); }
+    return;
+  }
+  const seite = SPIELE.slice(S.seite * 6, S.seite * 6 + 6);
+  let sp = seite[0];
+  if (p) sp = seite.find((x, i) => { const k = kachel(i); return p.x >= k.x && p.x < k.x + k.w && p.y >= k.y && p.y < k.y + k.h; });
   if (sp){ snd.start(); sp.start(); }
 }
 function zeichneTitel(){
@@ -763,15 +793,16 @@ function zeichneOver(){
   text(I.wort(n), W / 2, 90, 1, WEISS, 'c');
   const r = rang(n, I.raenge);
   px(8, 102, W - 16, 15, GELB); text(r[1], W / 2, 106, 1, SCHWARZ, 'c');
-  umbruch(r[2], 27).slice(0, 2).forEach((l, i) => text(l, W / 2, 121 + i * 9, 1, WEISS, 'c'));
+  (H >= 344 ? umbruch(r[2], 27).slice(0, 2) : ['Dangl nennt dich ab jetzt:', '"' + S.dangl + '"']).forEach((l, i) => text(l, W / 2, 121 + i * 9, 1, WEISS, 'c'));
   automat();
+  if (H >= 344){ text('Dangl nennt dich ab jetzt:', W / 2, AU_Y + 63, 1, '#bdbdbd', 'c'); text('"' + S.dangl + '"', W / 2, AU_Y + 74, 1, GELB, 'c'); }
   knopf(H - 84, 'Nochmal', true);
   knopf(H - 54, S.t - S.kopiert < 2 ? 'Kopiert' : 'Teilen', false);
   text('< Menü', W / 2, H - 18, 1, WEISS, 'c');
 }
 function teilen(){
   const I = INFO[S.spiel], r = rang(S.punkte, I.raenge);
-  const txt = `${I.teil(S.punkte)} (${r[1]}). Ausrede: ${ausredeText()} Schaffst du mehr? ${location.href.split('#')[0].split('?')[0]}`;
+  const txt = `${I.teil(S.punkte)} (${r[1]}). Ausrede: ${ausredeText()} Dangl nennt mich jetzt "${S.dangl}". Schaffst du mehr? ${location.href.split('#')[0].split('?')[0]}`;
   if (navigator.share) navigator.share({ text: txt }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { S.kopiert = S.t; }).catch(() => {});
 }
@@ -902,6 +933,46 @@ function zeichneHaubisTitel(){
   if (Math.floor(S.t * 2.5) % 2){ px(22, 198, W - 44, 15, SCHWARZ); text('Tippen = Anrufen', W / 2, 202, 1, GELB, 'c'); }
 }
 
+/* ---- Gastauftritt: Kay, der Hauptmieter, kellnert durchs Bild ---- */
+function kellnerKay(x, y){
+  figur(x, y, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: '#2b2b2b', bein: 1 + Math.floor(S.t * 8) % 2 });
+  px(x + 5, y - 20, 13, 2, '#cfcfcf'); px(x + 7, y - 25, 3, 5, '#ffc107'); px(x + 12, y - 25, 3, 5, '#ffc107'); px(x + 7, y - 26, 3, 1, WEISS); px(x + 12, y - 26, 3, 1, WEISS);
+  text('Kay', x, y + 2, 1, WEISS, 'c');
+}
+
+/* ---- Kurze Intro-Animation vor dem Titelbild (wie beim Fersenkönig) ----
+   Ein Spiel liefert introDauer (Sekunden) und intro(u): zeichnet das ganze Bild zum Zeitpunkt u.
+   Danach lässt der Rahmen den Titel hereinfallen und wechselt aufs Titelbild. Tippen überspringt. */
+const introKreuzt = z => S.iuVor < z && S.iu >= z;   // true genau in dem Bild, in dem die Zeit z erreicht wird (für Töne)
+const HAUBIS_INTRO = { id: 'haubis', titel: ['Haubis-', 'Hotline'], introDauer: 2.2,
+  intro(u){
+    tisch();
+    const py = Math.round(lerp(H + 60, H * .56, Math.min(1, u / .6))), zit = u > .7 && u < 1.9 ? Math.round(Math.sin(u * 60) * 2) : 0;
+    px(58 + zit, py - 52, 64, 104, SCHWARZ); px(61 + zit, py - 49, 58, 98, '#1f1f1f');
+    text('Anruf', W / 2 + zit, py - 43, 1, '#bdbdbd', 'c');
+    gross(W / 2 + zit, py + 30, { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', mund: u >= 1.3 ? 'traurig' : '' }, 2);
+    if (u > .7 && u < 1.3 && Math.floor(u * 6) % 2) text('Tuut...', W / 2, py - 66, 1, GELB, 'c');
+    if (u >= 1.3){ px(100, py - 78, 74, 20, WEISS); px(110, py - 58, 4, 5, WEISS); text('Kann nicht.', 137, py - 72, 1, SCHWARZ, 'c'); }
+    if (introKreuzt(.7)) snd.klingel();
+    if (introKreuzt(1.3)) snd.fehler();
+  } };
+const introVon = id => (PLUG[id] && PLUG[id].intro) ? PLUG[id] : (id === 'haubis' ? HAUBIS_INTRO : null);
+function spielIntro(P, dt){
+  const D = P.introDauer || 2.2;
+  S.iuVor = S.iu; S.iu += dt;
+  const u = S.iu;
+  P.intro(Math.min(u, D + 1.2));
+  if (u >= D){
+    if (S.iuVor < D){ snd.knall(); S.beben = .3; S.blitz = .08; konfetti(W / 2, 60, 40); }
+    const tg = P.titel.some(l => tw(l, 3) > W - 14) ? 2 : 3;
+    P.titel.forEach((l, i) => {
+      const y = Math.round(lerp(-40, 28 + i * 26, fall((u - D - i * .12) / .4)));
+      text(l, W / 2 + 2, y + 2, tg, SCHWARZ, 'c'); text(l, W / 2, y, tg, GELB, 'c');
+    });
+  }
+  if (u >= D + 1.1) S.mode = P.id + 'Titel';
+}
+
 /* ---- Aufgeben ---- */
 const imSpiel = () => S.mode === 'spiel' || S.mode === 'haubis' || !!PLUG[S.mode];
 function fahne(){
@@ -953,6 +1024,7 @@ function bild(ts){
   else if (S.mode === 'haubisTitel') zeichneHaubisTitel();
   else if (S.mode === 'haubis'){ updateHaubis(dt); if (S.mode === 'haubis'){ zeichneHaubis(); teilchen(dt); } else zeichneOver(); }
   else if (PLUG[S.mode]){ const P = PLUG[S.mode]; P.update(dt); if (S.mode === P.id){ P.zeichne(); teilchen(dt); } else zeichneOver(); }
+  else if (S.mode.endsWith('Intro') && introVon(S.mode.slice(0, -5))){ spielIntro(introVon(S.mode.slice(0, -5)), dt); teilchen(dt); }
   else if (S.mode.endsWith('Titel') && PLUG[S.mode.slice(0, -5)]) titelSchirm(PLUG[S.mode.slice(0, -5)]);
   else if (S.mode === 'aufgabe') zeichneAufgabe();
   else if (S.mode === 'over'){ zeichneOver(); teilchen(dt); }
@@ -985,6 +1057,7 @@ function druck(p){
     if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
     else starteHaubis();
   }
+  else if (S.mode.endsWith('Intro') && introVon(S.mode.slice(0, -5))){ S.mode = S.mode.slice(0, -5) + 'Titel'; S.teile = []; }
   else if (S.mode.endsWith('Titel') && PLUG[S.mode.slice(0, -5)]){
     if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
     else starte(PLUG[S.mode.slice(0, -5)]);
@@ -1018,6 +1091,20 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (PLUG[S.mode]) PLUG[S.mode].taste(e.key, false); });
 document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); });
 </script>
-<script src="spiele.js"></script>
+<script src="spiele/tobi.js?v=4"></script>
+<script src="spiele/inventar.js?v=4"></script>
+<script src="spiele/rute.js?v=4"></script>
+<script src="spiele/coach.js?v=4"></script>
+<script src="spiele/sheriff.js?v=4"></script>
+<script src="spiele/legionaer.js?v=4"></script>
+<script src="spiele/capone.js?v=4"></script>
+<script src="spiele/brenner.js?v=4"></script>
+<script src="spiele/bobo.js?v=4"></script>
+<script src="spiele/imker.js?v=4"></script>
+<script src="spiele/admin.js?v=4"></script>
+<script src="spiele/hauptmieter.js?v=4"></script>
+<script src="spiele/zapf.js?v=4"></script>
+<script src="spiele/aura.js?v=4"></script>
+<script src="spiele/kevin.js?v=4"></script>
 </body>
 </html>
