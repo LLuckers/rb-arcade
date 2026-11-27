@@ -484,7 +484,7 @@ function knopf(y, label, voll){
   px(14, y, W - 28, 24, voll ? GELB : WEISS); px(14, y + 22, W - 28, 2, voll ? '#b89b00' : '#aaa');
   text(label, W / 2, y + 5, 2, SCHWARZ, 'c');
 }
-const rang = (n, liste) => liste.find(r => n >= r[0]);
+const rang = (n, liste) => liste.find(r => n >= r[0]) || liste[liste.length - 1];
 
 /* ---- Spiel ---- */
 function starteSpiel(){
@@ -543,8 +543,8 @@ function fehler(typ){
 function ende(){
   const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : S.spiel === 'haubis' ? Hb.zusagen : PLUG[S.spiel].punkte();
   S.dangl = wahl(DANGL);
-  S.punkte = n; S.mode = 'over'; S.overT = S.t; S.rekord = false;
-  if (n > S.best[S.spiel]){ S.best[S.spiel] = n; S.rekord = true; schreib(I.key, String(n)); }
+  S.punkte = Math.max(0, Math.floor(Number(n)) || 0); S.mode = 'over'; S.overT = S.t; S.rekord = false;
+  if (S.punkte > S.best[S.spiel]){ S.best[S.spiel] = S.punkte; S.rekord = true; schreib(I.key, String(S.punkte)); }
   const auf = S.aufgabe; snd.aus(); dreh(); S.aufgabe = auf;
 }
 function updateSpiel(dt){
@@ -1005,7 +1005,7 @@ function aufgabeDruck(p){
 /* ---- Schleife ---- */
 let zuletzt = 0;
 function bild(ts){
-  const dt = Math.min(.05, (ts - zuletzt) / 1000 || 0); zuletzt = ts;
+  const dt = Math.max(0, Math.min(.05, (ts - zuletzt) / 1000 || 0)); zuletzt = ts;
   S.t += dt;
   logoWunsch = null;
   g.save();
