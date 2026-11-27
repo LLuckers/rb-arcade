@@ -390,7 +390,19 @@ function audio(){
   if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
   if (ac && ac.state === 'suspended') ac.resume();
   liedAn(); titelLeitung();
+  if (!entsperrt){ entsperrt = true; entsperre(lied, liedSoll); entsperre(tsong, titelSoll); }
 }
+/* Handys spielen eine Tondatei später nur von selbst ab, wenn sie einmal aus einem Tipp heraus gestartet wurde.
+   Deshalb beim ersten Tipp jede Datei kurz stumm anspielen. */
+let entsperrt = false;
+function entsperre(el, soll){
+  if (!el || !el.paused) return;
+  let pr = null;
+  try { el.muted = true; el.ents = true; pr = el.play(); } catch(e){ el.muted = false; el.ents = false; return; }
+  const fertig = () => { el.muted = false; el.ents = false; if (!soll()){ el.pause(); try { el.currentTime = 0; } catch(e){} } };
+  if (pr && pr.then) pr.then(fertig).catch(() => { el.muted = false; el.ents = false; }); else fertig();
+}
+function dateiDa(url, ja){ try { fetch(url, { method: 'HEAD' }).then(r => { if (r.ok) ja(); }).catch(() => {}); } catch(e){} }
 /* Geräusche im Spiel: hängen am Schalter "Ton". */
 function pieps(f, start = 0, d = .08, vol = .05, f2 = 0, typ = 'square'){
   if (S.ton) klang(f, start, d, vol, f2, typ);
@@ -436,6 +448,7 @@ try {
   lied.addEventListener('canplaythrough', () => { liedDa = true; }, { once: true });
   lied.addEventListener('error', () => { liedDa = false; lied = null; });
   lied.src = 'musik.mp3?v=1';
+  dateiDa('musik.mp3?v=1', () => { if (lied) liedDa = true; });
 } catch(e){ lied = null; }
 const polkaZeit = () => S.spiel === 'coach' && (S.mode === 'coach' || S.mode === 'coachTitel' || S.mode === 'coachIntro');
 const imSpielLeise = () => S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !polkaZeit());
@@ -450,7 +463,7 @@ function liedTakt(){
   const laut = imSpielLeise() ? .22 : .4;
   if (liedGain) liedGain.gain.value = laut; else { try { lied.volume = laut; } catch(e){} }
   if (liedSoll()){ if (lied.paused){ const pr = lied.play(); if (pr && pr.catch) pr.catch(() => {}); } }
-  else if (!lied.paused) lied.pause();
+  else if (!lied.paused && !lied.ents) lied.pause();
   return !polkaZeit();
 }
 /* Titelsong: Liegt neben dieser Seite eine titel.mp3, läuft sie auf dem Startbildschirm.
@@ -464,7 +477,7 @@ try {
   tsong.src = 'titel.mp3?v=1';
 } catch(e){ tsong = null; }
 const titelSoll = () => !!tsong && S.musik && S.mode === 'kalt' && !document.hidden;
-const titelWartet = () => !!tsong && S.musik && tsong.paused && !S.titelTipp;
+const titelWartet = () => !!tsong && S.musik && (tsong.paused || tsong.ents) && !S.titelTipp;
 function titelLeitung(){     // über WebAudio leiten, damit die Lautstärke auch am iPhone stimmt
   if (!tsong || !ac || titelGain) return;
   try { titelGain = ac.createGain(); titelGain.gain.value = TITEL_LAUT; ac.createMediaElementSource(tsong).connect(titelGain).connect(ac.destination); tsong.volume = 1; } catch(e){ titelGain = null; }
@@ -484,7 +497,7 @@ function titelTakt(){
   if (!tsong) return;
   if (document.hidden){ if (!tsong.paused) tsong.pause(); return; }
   if (titelSoll()){ if (titelUhr || (tsong.paused && S.titelTipp)) titelAn(); }
-  else titelAus();
+  else if (!tsong.ents) titelAus();
 }
 setInterval(() => {
   titelTakt();
@@ -1188,7 +1201,8 @@ requestAnimationFrame(bild);
 
 /* ---- Eingabe ---- */
 function ort(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
-function druck(p){
+function druck(p){ druckKern(p); liedTakt(); titelTakt(); }   // die Musik muss noch im selben Tipp umschalten
+function druckKern(p){
   audio();
   if (S.mode === 'aufgabe'){ aufgabeDruck(p); return; }
   if (S.mode === 'kalt' && titelWartet()){ S.titelTipp = true; titelAn(); return; }
