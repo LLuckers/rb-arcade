@@ -336,7 +336,7 @@ const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
   best: { ferse: parseInt(lies('fersenkoenig-best', '0'), 10) || 0, haubis: parseInt(lies('rbarcade-haubis-best', '0'), 10) || 0 },
   spiel: 'ferse', punkte: 0, ton: lies('fersenkoenig-ton', '1') === '1', musik: lies('rbarcade-musik', '1') === '1',
   msg: null, teile: [], rekord: false, overT: 0, kopiert: -9, beben: 0, blitz: 0, netz: -9, introEv: 0,
-  introTeil: 'logo', mt: 0, hinweis: -9, aufgabe: null, aufOpts: [], aufT: 0, vorMode: '', iu: 0, iuVor: 0, seite: 0, seiteT: 0, dangl: 'Gummistiefel', titelTipp: false };
+  introTeil: 'logo', mt: 0, hinweis: -9, aufgabe: null, aufOpts: [], aufT: 0, vorMode: '', iu: 0, iuVor: 0, seite: 0, seiteT: 0, dangl: 'Gummistiefel', song: false };
 
 /* Die Sammlung: weitere Spiele hier eintragen und bereit auf true stellen. */
 const PLUG = {};
@@ -350,7 +350,7 @@ const SPIELE = [
     start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
 ];
 /* Reihenfolge der Kacheln. Was hier fehlt, landet vor der versteckten Kachel. */
-const REIHE = ['haubis', 'elfer', 'foto', 'ferse', 'tobi', 'coach', 'brenner', 'imker', 'sheriff', 'capone', 'legionaer', 'bobo', 'hauptmieter', 'inventar', 'admin', 'rute', 'zapf'];
+const REIHE = ['haubis', 'elfer', 'foto', 'ferse', 'tobi', 'coach', 'brenner', 'imker', 'sheriff', 'capone', 'legionaer', 'bobo', 'hauptmieter', 'inventar', 'admin', 'rute', 'zapf', 'groel'];
 const reihePlatz = id => id === 'kevin' ? 999 : REIHE.indexOf(id) < 0 ? 998 : REIHE.indexOf(id);
 /* Ein weiteres Spiel anmelden (eine Datei pro Spiel in spiele/). */
 function registriere(P){
@@ -452,7 +452,7 @@ try {
 } catch(e){ lied = null; }
 const polkaZeit = () => S.spiel === 'coach' && (S.mode === 'coach' || S.mode === 'coachTitel' || S.mode === 'coachIntro');
 const imSpielLeise = () => S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !polkaZeit());
-const liedSoll = () => !!lied && liedDa && S.musik && S.mode !== 'kalt' && !document.hidden && !polkaZeit();
+const liedSoll = () => !!lied && liedDa && S.musik && S.mode !== 'kalt' && !document.hidden && !polkaZeit() && !songModus();
 function liedAn(){            // darf nur aus einem Tipp heraus starten, deshalb hängt es an audio()
   if (!lied || !liedDa) return;
   if (ac && !liedGain){ try { liedGain = ac.createGain(); ac.createMediaElementSource(lied).connect(liedGain).connect(ac.destination); } catch(e){ liedGain = null; } }
@@ -464,20 +464,20 @@ function liedTakt(){
   if (liedGain) liedGain.gain.value = laut; else { try { lied.volume = laut; } catch(e){} }
   if (liedSoll()){ if (lied.paused){ const pr = lied.play(); if (pr && pr.catch) pr.catch(() => {}); } }
   else if (!lied.paused && !lied.ents) lied.pause();
-  return !polkaZeit();
+  return !polkaZeit() || songModus();
 }
-/* Titelsong: Liegt neben dieser Seite eine titel.mp3, läuft sie auf dem Startbildschirm.
-   Browser lassen Ton erst nach dem ersten Tipp zu: Der erste Tipp startet deshalb nur den Song, der zweite das Spiel. */
-let tsong = null, titelGain = null, titelUhr = 0;
-const TITEL_LAUT = .5;
+/* Titelsong: Liegt neben dieser Seite eine titel.mp3, gibt es am Start den Knopf "Musik" mit dem Mitgröl-Spiel
+   (spiele/groel.js). Der Song läuft nur dort. S.song sagt, ob er gerade laufen soll. */
+let tsong = null, tsongDa = false, titelGain = null, titelUhr = 0;
+const TITEL_LAUT = .6;
 try {
-  tsong = new Audio(); tsong.loop = true; tsong.preload = 'auto'; tsong.volume = TITEL_LAUT;
-  tsong.addEventListener('error', () => { tsong = null; });
-  tsong.addEventListener('canplay', () => { if (tsong && S.mode === 'kalt' && S.musik && tsong.paused && !document.hidden) titelAn(); }, { once: true });
+  tsong = new Audio(); tsong.loop = false; tsong.preload = 'auto'; tsong.volume = TITEL_LAUT;
+  tsong.addEventListener('error', () => { tsong = null; tsongDa = false; });
   tsong.src = 'titel.mp3?v=1';
+  dateiDa('titel.mp3?v=1', () => { if (tsong) tsongDa = true; });
 } catch(e){ tsong = null; }
-const titelSoll = () => !!tsong && S.musik && S.mode === 'kalt' && !document.hidden;
-const titelWartet = () => !!tsong && S.musik && (tsong.paused || tsong.ents) && !S.titelTipp;
+const songModus = () => S.spiel === 'groel' && (S.mode === 'groel' || S.mode === 'groelIntro' || S.mode === 'groelTitel' || S.mode === 'aufgabe');
+const titelSoll = () => !!tsong && S.song && S.mode === 'groel' && !document.hidden;
 function titelLeitung(){     // über WebAudio leiten, damit die Lautstärke auch am iPhone stimmt
   if (!tsong || !ac || titelGain) return;
   try { titelGain = ac.createGain(); titelGain.gain.value = TITEL_LAUT; ac.createMediaElementSource(tsong).connect(titelGain).connect(ac.destination); tsong.volume = 1; } catch(e){ titelGain = null; }
@@ -486,7 +486,7 @@ function titelAn(){
   if (!tsong) return;
   clearTimeout(titelUhr); titelUhr = 0;
   if (titelGain && ac){ titelGain.gain.cancelScheduledValues(ac.currentTime); titelGain.gain.setValueAtTime(TITEL_LAUT, ac.currentTime); }
-  if (tsong.paused){ const pr = tsong.play(); if (pr && pr.catch) pr.catch(() => {}); }
+  if (tsong.paused && !tsong.ended){ const pr = tsong.play(); if (pr && pr.catch) pr.catch(() => {}); }
 }
 function titelAus(){         // kurz ausblenden, dann von vorn bereitlegen
   if (!tsong || tsong.paused || titelUhr) return;
@@ -495,14 +495,14 @@ function titelAus(){         // kurz ausblenden, dann von vorn bereitlegen
 }
 function titelTakt(){
   if (!tsong) return;
-  if (document.hidden){ if (!tsong.paused) tsong.pause(); return; }
-  if (titelSoll()){ if (titelUhr || (tsong.paused && S.titelTipp)) titelAn(); }
+  if (titelSoll()){ if (titelUhr || tsong.paused) titelAn(); }
+  else if (document.hidden || (S.song && S.mode === 'aufgabe' && S.spiel === 'groel')){ if (!tsong.paused && !tsong.ents) tsong.pause(); }
   else if (!tsong.ents) titelAus();
 }
 setInterval(() => {
   titelTakt();
   if (liedTakt()) return;
-  if (!ac || !S.musik || ac.state !== 'running' || S.mode === 'kalt' || document.hidden) return;
+  if (!ac || !S.musik || ac.state !== 'running' || S.mode === 'kalt' || document.hidden || songModus()) return;
   const polka = polkaZeit(), M = polka ? POLKA : MUSIK;
   const d = 60 / M.bpm / (polka ? 4 : 2);
   if (MUSIK.naechste < ac.currentTime) MUSIK.naechste = ac.currentTime + .05;
@@ -874,16 +874,23 @@ function zeichneTitel(){
   const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
   text(LAUFTEXT, -off, H - 10, 1, GELB); text(LAUFTEXT, lw - off, H - 10, 1, GELB);
 }
+const startKnopf = i => ({ x: 18, y: Math.round(H * .1) + 118 + i * 44, w: 144, h: 36 });
+const mitMusikKnopf = () => !!tsong && tsongDa && !!PLUG.groel;
 function zeichneKalt(){
   px(0, 0, W, H, '#000');
-  logo(W / 2 - 34, H * .26, 68);
-  if (Math.floor(S.t * 2.5) % 2) text(titelWartet() ? 'Tippen: Ton an' : 'Tippen zum Start', W / 2, H * .26 + 90, 1, GELB, 'c');
-  if (tsong && !tsong.paused){
-    for (let i = 0; i < 7; i++){ const h = 2 + Math.round(Math.abs(Math.sin(S.t * (5 + i * .9) + i * 1.7)) * 9); px(W / 2 - 20 + i * 6, H - 38 - h, 4, h, i % 2 ? WEISS : GELB); }
-    text('Rausch&Bart: Noch a Runde', W / 2, H - 30, 1, WEISS, 'c');
-  } else text('Mit Ton am lustigsten', W / 2, H - 30, 1, '#9a9a9a', 'c');
+  const ly = Math.round(H * .1);
+  logo(W / 2 - 34, ly, 68);
+  text('RB ARCADE', W / 2 + 2, ly + 82, 3, '#5a4d00', 'c'); text('RB ARCADE', W / 2, ly + 80, 3, GELB, 'c');
+  const a = startKnopf(0), hell = Math.floor(S.t * 2.5) % 2;
+  px(a.x, a.y, a.w, a.h, GELB); px(a.x + 3, a.y + 3, a.w - 6, a.h - 6, hell ? '#2a2300' : SCHWARZ); text('Spielen', W / 2, a.y + 11, 2, GELB, 'c');
+  if (mitMusikKnopf()){
+    const b = startKnopf(1);
+    px(b.x, b.y, b.w, b.h, WEISS); px(b.x + 3, b.y + 3, b.w - 6, b.h - 6, SCHWARZ); text('Musik', W / 2, b.y + 11, 2, WEISS, 'c');
+    text('Der Song zum Mitgrölen', W / 2, b.y + b.h + 5, 1, '#9a9a9a', 'c');
+  }
+  text('Mit Ton am lustigsten', W / 2, H - 30, 1, '#9a9a9a', 'c');
 }
-function zumStart(){ S.mode = 'kalt'; S.teile = []; S.titelTipp = true; liedTakt(); titelTakt(); }
+function zumStart(){ S.mode = 'kalt'; S.teile = []; liedTakt(); titelTakt(); }
 /* ---- Ausreden-Automat ---- */
 const Au = { t0: -9, ziel: [0, 0, 0], tick: 0, fest: 0 };
 function dreh(){ S.aufgabe = null; Au.t0 = S.t; Au.ziel = AUSREDE.map(a => Math.floor(Math.random() * a.length)); Au.fest = 0; }
@@ -1205,8 +1212,8 @@ function druck(p){ druckKern(p); liedTakt(); titelTakt(); }   // die Musik muss 
 function druckKern(p){
   audio();
   if (S.mode === 'aufgabe'){ aufgabeDruck(p); return; }
-  if (S.mode === 'kalt' && titelWartet()){ S.titelTipp = true; titelAn(); return; }
-  if (S.mode === 'kalt'){ S.titelTipp = true; S.mode = 'intro'; S.introTeil = 'logo'; S.it = 0; S.introEv = 0; [262, 330, 392].forEach((f, i) => pieps(f, .35 + i * .12, .1)); }
+  if (S.mode === 'kalt' && p && mitMusikKnopf() && p.y >= startKnopf(1).y - 4 && p.y < startKnopf(1).y + 52){ snd.start(); SPIELE.find(x => x.id === 'groel').start(); return; }
+  if (S.mode === 'kalt'){ S.mode = 'intro'; S.introTeil = 'logo'; S.it = 0; S.introEv = 0; [262, 330, 392].forEach((f, i) => pieps(f, .35 + i * .12, .1)); }
   else if (S.mode === 'intro'){ if (S.introTeil === 'logo') insMenue(); else { S.mode = 'titel'; S.teile = []; } }
   else if (S.mode === 'menue'){ if (S.t - S.mt > .5) menueDruck(p); }
   else if (S.mode === 'titel'){
@@ -1267,6 +1274,7 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/zapf.js?v=6"></script>
 <script src="spiele/elfer.js?v=2"></script>
 <script src="spiele/foto.js?v=1"></script>
+<script src="spiele/groel.js?v=1"></script>
 <script src="spiele/kevin.js?v=6"></script>
 </body>
 </html>
