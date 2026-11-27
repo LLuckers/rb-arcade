@@ -118,80 +118,129 @@ const AUFGABE = ['Muss dringend aufs Klo', 'Akku ist gleich leer', 'Der Wirt ruf
    Format: ['Ausrede', 'ARGUMENT'] – das Argument ist die richtige Antwort.
    Ein drittes Feld 1 heisst: kommt nur selten.
    ===================================================================== */
-const ARG = { BIER: 'Es gibt Bier', LAUF: 'Musst nicht laufen', ABHOL: 'Wir holen dich ab',
-              KURZ: 'Dauert nur kurz', TOBI: 'Tobi spielt auch', ZAHL: 'Bicka zahlt' };
-const OK_ANTWORT = { BIER: 'Sag das doch gleich.', LAUF: 'Stehen kann ich.', ABHOL: 'Aber pünktlich. Haha.',
-                     KURZ: 'Das sagt ihr jedes Mal.', TOBI: 'Dann gewinnen wir ja.', ZAHL: 'Wenn der Bicka zahlt, immer.' };
-const NEIN = ['Aufgelegt.', 'Falsches Argument.', 'Der hebt heute nicht mehr ab.', 'Das zieht bei mir nicht.', 'Netter Versuch.'];
+/* Jede Ausrede hat ihre eigenen Antworten:
+   [Ausrede, richtige Antwort, falsch (absurd), falsch (naja), falsch (Falle), Zusage-Spruch, Spruch bei der Falle, selten?]
+   Am Anfang gibt es drei Antworten, später vier mit der Falle, ganz spät zusätzlich eine Antwort,
+   die bei derselben Person zu einer anderen Ausrede gepasst hätte. Antworten höchstens 44 Zeichen. */
+const NEIN = ["Aufgelegt.", "Das zieht bei mir nicht.", "Netter Versuch.", "Falsches Argument.", "Tut. Tut. Tut.", "Da musst du früher aufstehen."];
 const ANRUFER = [
-  { n: 'Bicka', a: [['Ich zahl eh schon alles.', 'BIER'], ['Muss noch einen Ofen setzen.', 'KURZ'], ['Im Hotel ist grad Frühstück.', 'KURZ']] },
-  { n: 'Gery', a: [['Muss einen Plan fertig zeichnen.', 'KURZ'], ['Ist der Platz überhaupt gerade?', 'BIER']] },
-  { n: 'Klaus', a: [['Bin ich da überhaupt versichert?', 'LAUF'], ['Hab keine Tschick mehr.', 'ZAHL']] },
-  { n: 'Wegi', a: [['Hab schon zwei Bier. Bin fertig.', 'LAUF'], ['Trifft eh keiner ausser Tobi.', 'TOBI']] },
-  { n: 'Schüdi', a: [['Ich bin eh da. Ich hab Dienst.', 'KURZ'], ['Das Knie. Du weisst schon.', 'LAUF']] },
-  { n: 'Bensch', a: [['Vom Yspertal ist das eine Weltreise.', 'ABHOL']] },
-  { n: 'Kay', a: [['Ich kann die WG nicht allein lassen.', 'KURZ'], ['War seit Jahren nicht aus der WG.', 'ABHOL']] },
-  { n: 'Dronca', warte: 1.3, a: [['Ah, servas! Hab kein Auto da.', 'ABHOL']] },
-  { n: 'Lux', a: [['Muss noch einen Server neu starten.', 'KURZ'], ['Hab Kundschaft. Die läuft nicht davon.', 'KURZ', 1]] },
-  { n: 'Dangl', a: [['Die Fische beissen gerade.', 'BIER'], ['Sitz seit vier am Wasser.', 'ABHOL']] },
-  { n: 'Schmöli', a: [['Bin noch von gestern da.', 'LAUF'], ['Letztes Mal hatte ich Nasenbluten.', 'BIER']] },
-  { n: 'Koch', a: [['Hab heute Discgolf.', 'KURZ'], ['Fussball? Gibt es das auch mit Scheibe?', 'BIER']] },
-  { n: 'Markus', a: [['Bin erst um vier vom Fritz heim.', 'LAUF']] },
-  { n: 'Karl', joker: 'Passt. Bin in 45 Minuten da.' },
-  { n: 'Kevin', kevin: true, text: 'Servas, da ist der Kevin!' },
-  { n: 'Tobi', joker: 'Bin schon unterwegs.', doppelt: true },
-];
-/* Allgemeine Ausreden: die bekommt jeder Anrufer in etwa drei von vier Fällen.
-   Die persönlichen Zeilen oben kommen nur manchmal. Einiges stammt vom Instagram-Feed. */
-const ALLGEMEIN = [
-  ['Bin noch müde.', 'LAUF'], ['Hab Muskelkater vom Zuschauen.', 'LAUF'], ['Ich bin heuer schon einmal gelaufen.', 'LAUF'],
-  ['Mir tut alles weh. Vorsorglich.', 'LAUF'], ['Der Friseur vom Le Figaro hat mich erwischt.', 'LAUF'],
-  ['Hab kein Auto da.', 'ABHOL'], ['Ich find den Platz nie.', 'ABHOL'], ['Mein BMW springt nicht an. #bmw', 'ABHOL'],
-  ['Bin grad in Thailand. #thailand', 'ABHOL'], ['Home is where your home is.', 'ABHOL'],
-  ['Hab um zehn einen Termin.', 'KURZ'], ['Ich hab ein Shooting. #model', 'KURZ'], ['Muss den Onlineshop betreuen.', 'KURZ'],
-  ['Bin noch beim Christmas Get-Together.', 'KURZ'], ['Ich bin grad beim Makeup. #makeup', 'KURZ'], ['Ich dreh gerade ein Musikvideo.', 'KURZ'],
-  ['Was hab ich davon?', 'BIER'], ['Ich hab keine Lust.', 'BIER'], ['Ich arbeite gerade an meiner Aura.', 'BIER'],
-  ['Ist das wieder so fad wie letztes Jahr?', 'BIER'], ['Ich trink nur mehr Kaffee. #coffeelover', 'BIER'],
-  ['Wir verlieren ja eh.', 'TOBI'], ['Wer schiesst dann die Tore?', 'TOBI'], ['Seit 1865 haben wir nix gewonnen.', 'TOBI'],
-  ['Die Anzeigetafel steht eh immer auf 0:0.', 'TOBI'],
-  ['Hab kein Geld fürs Startgeld.', 'ZAHL'], ['Meine Schuhe sind hin.', 'ZAHL'], ['Das neue Trikot kann ich mir nicht leisten.', 'ZAHL'],
-  ['Als Entrepreneur bin ich gerade pleite.', 'ZAHL'],
+  { n: "Bicka", a: [
+    ["Ich muss noch drei Öfen setzen.", "Die Öfen laufen nicht davon", "Wir heizen inzwischen ein", "Nimm einen Ofen mit", "Mach doch einmal frei", "Stimmt. Kachel hält ewig.", "Frei? Das Wort kenn ich nicht."],
+    ["Im Hotel ist grad Frühstück.", "Wir frühstücken dann alle bei dir", "Sperr das Hotel zu", "Die Gäste spielen mit", "Das macht die Rezeption", "Zwölf Frühstück? Verkauft.", "Im Hotel mach ich alles selber."],
+    ["Ich zahl eh schon alles. Reicht das nicht?", "Dann schau dir an, was du gekauft hast", "Zahl einfach noch mehr", "Wir zahlen es dir zurück", "Dein Logo ist am Trikot", "Na gut. Ich will sehen, wofür.", "Das Logo seh ich am Foto auch."],
+    ["Kennst du den? Kommt ein Hafner zum Turnier ...", "Erzähl ihn uns am Platz", "Den kenn ich schon", "Nicht lustig", "Hahaha, der ist gut!", "Hahaha! Der wird euch umhauen!", "Ich war noch gar nicht fertig."],
+  ] },
+  { n: "Gery", a: [
+    ["Vom Siebten ist das ja eine Weltreise.", "Der Zug hat ein Radabteil", "Zieh halt nach Ybbs", "Wir spielen im Siebten", "Wir holen dich mit dem Auto", "Mit dem Rad im Zug? Bin dabei.", "Auto? Fahr ich aus Prinzip nicht."],
+    ["Ich hab um zehn Brunch mit Freunden.", "Am Platz gibt es Flat White", "Brunch ist für Anfänger", "Bring die Freunde mit", "Es gibt Leberkäse", "Mit Hafermilch? Okay.", "Leberkäse. Ich bitte dich."],
+    ["Ich muss einen Entwurf fertig zeichnen.", "Am Platz hast du die besten Ideen", "Zeichne im Tor", "Den Entwurf will eh keiner", "Mach das am Sonntag", "Inspiration am Grün. Stimmt.", "Sonntag ist Flohmarkt."],
+    ["Ist das Trikot eh aus Bio-Baumwolle?", "Vintage, ein Originalstück", "Polyester, aber viel davon", "Ist doch egal", "Wir bestellen dir ein neues", "Vintage? Das trag ich auch privat.", "Neu? Das ist nicht nachhaltig."],
+  ] },
+  { n: "Klaus", a: [
+    ["Bin ich da überhaupt versichert?", "Du stehst nur im Tor herum", "Nein, aber es ist lustig", "Schliess dir halt eine ab", "Passiert eh nie was", "Geringes Risiko. Unterschrieben.", "Passiert nie was, sagt jeder Kunde."],
+    ["Ich hab heute was mit der Biene vor.", "Bring die Biene mit", "Die Biene versteht das", "Sag ihr, es ist dienstlich", "Bis Mittag bist du daheim", "Sie sagt Ja. Wir kommen zu zweit.", "Bis Mittag? Glaubt sie mir nie."],
+    ["Ich find meine Brille nicht.", "Ist eh Party, kein Geschäft", "Spiel halt blind", "Wir borgen dir eine", "Such in Ruhe, wir warten", "Stimmt. Ohne feiert es sich besser.", "Bis ich die find, ist Abend."],
+    ["Ich bin so müde, ich schlaf gleich ein.", "Am Platz ist es zu laut dafür", "Schlaf im Tor", "Dann bleib liegen", "Trink einen Kaffee", "Gutes Argument. Ich komm.", "Kaffee wirkt bei mir nicht mehr."],
+  ] },
+  { n: "Wegi", a: [
+    ["Ich hab einen wichtigen Geschäftstermin.", "Am Platz sind lauter Kunden", "Sag ihn ab", "Bring den Kunden mit", "Verschieb ihn auf morgen", "Netzwerken am Spielfeldrand. Gebongt.", "Verschieben? Zeit ist Geld."],
+    ["Mir tut die Ferse weh.", "Dann schiess einmal normal", "Nimm die andere Ferse", "Wir tragen dich", "Schon dich, spiel nur kurz", "Normal schiessen? Probier ich. Einmal.", "Kurz spielen gibt es bei mir nicht."],
+    ["Gibt es dort überhaupt was zu trinken?", "Das erste Fass gehört dir", "Nur Wasser", "Bring dir was mit", "Nach dem Spiel schon", "Bin in zehn Minuten da.", "Nach dem Spiel? Viel zu spät."],
+    ["Ohne mich verliert ihr auch nicht höher.", "Aber mit dir schöner", "Stimmt eigentlich", "Mit dir verlieren wir sicher", "Wir brauchen deine Tore", "Schön verlieren kann ich.", "Meine Tore? Welche Tore?"],
+  ] },
+  { n: "Schüdi", a: [
+    ["Ich steh hier hinter der Theke. Ich hab Dienst.", "Wir brauchen eh einen Trainer", "Dann noch zwölf Semmeln", "Kündige halt", "Wir warten, bis du aus hast", "Trainer? Schürze weg, ich komm!", "Ich hab erst um drei aus."],
+    ["Das Knie. Du weisst schon.", "Du coachst nur von der Linie", "Welches Knie?", "Das hält schon", "Spiel nur fünf Minuten", "Nur coachen. Versprochen. Vielleicht.", "Fünf Minuten? So fängt es immer an."],
+    ["Ich hab am Nachmittag Zwergentraining.", "Nimm die Zwerge mit", "Sag das Training ab", "Die schaffen das allein", "Bis dahin sind wir fertig", "Elf Zwerge im Kader. Wir sind komplett!", "Fertig? Bei eurem Tempo nie."],
+    ["Ich war gestern lang tanzen.", "Am Platz läuft auch Musik", "Tanzen ist kein Sport", "Dann tanz im Mittelfeld", "Ruh dich im Tor aus", "Musik? Wo muss ich hin?", "Im Tor steh ich nicht still."],
+  ] },
+  { n: "Bensch", a: [
+    ["Ich hab heute Match mit der Kampfmannschaft.", "Bei uns bist du der Star", "Sag dort ab", "Die verlieren auch ohne dich", "Spiel beide Spiele", "Star? Einmal im Leben. Ich komm.", "Beide? Ich bin ja kein Profi. Oh."],
+    ["Vom Yspertal ist das eine Weltreise.", "Kilometergeld gibt es in Bier", "Zieh näher her", "Fahr schneller", "Wir holen dich ab", "Bier pro Kilometer? Ich fahr einen Umweg.", "Bis ihr da seid, ist Winter."],
+    ["Mir haben sie die Kabelrolle gestohlen.", "Der Dieb spielt sicher beim Gegner", "Das warst du selber", "Kauf dir eine neue", "Wir helfen dir nachher suchen", "Beim Gegner? Den schnapp ich mir!", "Nachher ist die längst verkauft."],
+    ["Ich muss noch duschen. Zum zweiten Mal.", "Am Platz gibt es drei Duschen", "Einmal reicht", "Dusch dich nachher", "Wir warten auf dich", "Drei Duschen? Traumhaft.", "Warten? Das dauert bei mir."],
+  ] },
+  { n: "Kay", a: [
+    ["Ich kann die WG nicht allein lassen.", "Als Hauptmieter darfst du alles", "Nimm die WG mit", "Die brennt schon nicht ab", "Der Untermieter passt auf", "Stimmt. Ich bin Hauptmieter!", "Dem Untermieter trau ich nicht."],
+    ["Ich wollte heute eine Runde am Rennrad drehen.", "Fahr mit dem Rad zum Turnier", "Radfahren ist kein Sport", "Borg uns das Rad", "Die Runde geht auch morgen", "80 Kilometer Anfahrt. Perfekt.", "Morgen regnet es. Sagt die App."],
+    ["Ich hab am Abend Dienst im Lokal.", "Bis dahin bist du warmgelaufen", "Dann servier am Platz", "Kellnern ist auch Sport", "Wir sind um zwei fertig", "Aufwärmen für den Dienst. Clever.", "Um zwei? Ihr seid nie fertig."],
+    ["Ich bin diese Woche mit Putzen dran.", "Den Putzplan macht der Hauptmieter", "Putzen wird überschätzt", "Putz nachher", "Wir helfen dir putzen", "Ich ändere den Plan. Sofort.", "Ihr und putzen. Sicher."],
+  ] },
+  { n: "Dronca", warte: 1.0, a: [
+    ["Ich hab heute Frühschoppen mit der Musik.", "Spiel uns den Einmarsch", "Blasmusik ist zu laut", "Sag der Kapelle ab", "Der ist eh erst später", "Einmarsch mit Tuba. Ich komm.", "Später? Wir spielen seit sechs."],
+    ["... Wer ist da?", "Die Erben. Wir brauchen dich.", "Rat einmal", "Falsch verbunden", "Dein Trainer", "... Ah! Ja. Bin dabei.", "... Ich hab keinen Trainer."],
+    ["Ich muss ins Labor, die Wurst prüfen.", "Am Platz gibt es Leberkäse zum Testen", "Die Wurst hält noch", "Bring die Wurst mit", "Mach das am Montag", "Verkostung im Feld. Wissenschaft!", "Montag ist sie hin."],
+    ["Ich bin noch nicht ganz wach.", "Bis zum Anpfiff schaffst du das", "Dann wach auf", "Schlaf im Auto", "Wir rufen später an", "... Stimmt. Bis dahin schon.", "... Später heb ich nicht ab."],
+  ] },
+  { n: "Lux", a: [
+    ["...", "Einmal husten heisst Ja", "Hallo? Hallo?", "Sag halt was", "Wir deuten das als Nein", "*hust*", "..."],
+    ["Ich muss noch einen Server neu starten.", "Der startet auch ohne dich neu", "Schalt ihn einfach aus", "Hast du ihn aus- und eingeschaltet?", "Mach das vom Handy aus", "Stimmt. Das Skript läuft. Ich komm.", "Vom Handy? Niemals."],
+    ["Ich bau gerade ein neues Spiel für euch.", "Am Platz findest du neue Ideen", "Wir spielen es eh nicht", "Bau lieber Tore", "Das kann warten", "Feldforschung. Einverstanden.", "Es kann nicht warten. Es hat Bugs."],
+    ["Ich hab heute Bereitschaft.", "Deine Kundschaft läuft nicht davon", "Sag einfach ab", "Komm mit dem Dienstwagen", "Das kann ein anderer machen", "Stimmt. Die warten geduldig.", "Bei uns macht das kein anderer.", 1],
+  ] },
+  { n: "Dangl", a: [
+    ["Die Fische beissen gerade.", "Der Platz liegt am Wasser", "Fische sind fad", "Angel im Tor weiter", "Die beissen morgen auch", "Am Wasser? Die Rute ist schon im Auto.", "Morgen? Du hast keine Ahnung von Fischen."],
+    ["Ich bin eh der Schlechteste.", "Darum verlieren wir mit dir schöner", "Stimmt", "Der Wegi ist schlechter", "Heute wirst du der Beste", "Schöner verlieren. Das kann ich.", "Schleimer. Aufgelegt."],
+    ["Was krieg ich dafür, du Gummistiefel?", "Du darfst allen Spitznamen geben", "Nichts, du Köderwurm", "Einen Fisch", "Ein Bier", "Allen? Ich schreib schon die Liste.", "Bier hab ich selber."],
+    ["Ich muss in die Firma, Plastik schauen.", "Der Platz ist Kunstrasen", "Plastik ist böse", "Nimm einen Kübel mit", "Das Plastik wartet", "Kunstrasen? Fachlich interessant.", "Plastik wartet nicht. Es bleibt ewig."],
+  ] },
+  { n: "Schmölli", a: [
+    ["Ich bin eh schon da.", "Dann dreh dich um, wir sitzen hinter dir", "Wo ist da?", "Seit wann?", "Dann komm halt her", "Ah. Servas.", "Ich bin ja da."],
+    ["Wieso ruft ihr an? Ich sitz am Nebentisch.", "Dann zählst du als Zusage", "Warum sitzt du da?", "Das wussten wir", "Komm rüber", "Passt. Ich war eh nie weg.", "Ich bleib sitzen. Wie immer."],
+    ["Ich bin noch von gestern da.", "Perfekt, dann bist du aufgewärmt", "Wie lang schon?", "Geh heim", "Schlaf dich aus", "Aufgewärmt bin ich immer.", "Schlafen kann ich hier auch."],
+    ["Wo ist das Turnier?", "Dort, wo du eh schon bist", "Sag ich dir nicht", "In Königswiesen", "Wir schicken dir den Standort", "Stimmt. Ich seh euch.", "Standort? Ich hab kein Netz. Nie."],
+  ] },
+  { n: "Koch", a: [
+    ["Ich hab heute Discgolf-Turnier.", "Bei uns darfst du 110 Prozent geben", "Scheiben sind kein Sport", "Wirf die Scheibe ins Tor", "Spiel danach Discgolf", "110 Prozent? Ich geb 180!", "Danach bin ich tot. Ich geb immer alles."],
+    ["Wie lang dauert das? Ich mach nix Halbes.", "Bis einer umfällt", "Nur zwei Stunden", "Kannst früher gehen", "So lang du willst", "Bis einer umfällt. Mein Format.", "So lang ich will? Dann bis Dienstag."],
+    ["Gibt es dort einen Burger?", "Einen, den noch keiner geschafft hat", "Nur Salat", "Einen kleinen", "Wir grillen was Normales", "Herausforderung angenommen.", "Normal interessiert mich nicht."],
+    ["Ich zock gerade. Finale.", "Am Platz gibt es echte Gegner", "Zocken ist kein Sport", "Speicher ab", "Spiel am Handy weiter", "Echte Gegner? Ich komm in Vollmontur.", "Online kann man nicht speichern."],
+  ] },
+  { n: "Markus", a: [
+    ["Ich bin erst um vier vom Fritz heim.", "Dann bist du noch warm", "Selber schuld", "Schlaf weiter", "Wir holen dich mit Kaffee ab", "Stimmt. Ich war ja nie im Bett.", "Kaffee? Ich brauch ein Bett."],
+    ["Wer seid ihr nochmal?", "Die vom Fritz, um vier in der Früh", "Rauschebarts Erben", "Deine Mannschaft", "Kennst du uns nicht mehr?", "Ah, die! Klar komm ich.", "Sagt mir nichts."],
+  ] },
+  { n: "Karl", joker: "Passt. Bin in 45 Minuten da." },
+  { n: "Kevin", kevin: true, text: "Servas, da ist der Kevin!" },
+  { n: "Tobi", joker: "Bin schon unterwegs.", doppelt: true },
 ];
 
 /* Notfall-Kontakte: kommen umso öfter, je länger die Runde dauert.
    joker = sagt von selbst zu, niete = geht ins Leere (kostet nur Zeit). */
 const NOTFALL = [
-  { n: 'Ronny Rakete', a: [['Bin seit 2009 nicht mehr gelaufen.', 'LAUF']] },
-  { n: 'Zlatan aus Zwettl', a: [['Unter 500 Euro mach ich nix.', 'ZAHL']] },
-  { n: 'Bezirksliga-Berti', a: [['Mein Kreuzband ist aus 1998.', 'LAUF']] },
-  { n: 'Toni Tiki-Taka', a: [['Mit euch? Da verlier ich ja.', 'TOBI']] },
-  { n: 'Hacki Hinterholzer', a: [['Ich hab keine Schuhe mehr.', 'ZAHL']] },
-  { n: 'Pepi Pressschlag', a: [['Bin grad beim Frühschoppen.', 'BIER']] },
-  { n: 'Franz Flankengott', a: [['Mein Mofa ist kaputt.', 'ABHOL']] },
-  { n: 'Grätschen-Gustl', a: [['Was springt für mich raus?', 'BIER']] },
-  { n: 'Der Platzwart', a: [['Ich muss den Rasen mähen.', 'KURZ']] },
-  { n: 'Dein Schwager', a: [['Ich kann gar nicht Fussball spielen.', 'TOBI']] },
-  { n: 'Opa Erwin (81)', a: [['Ich hab eine neue Hüfte.', 'LAUF']] },
-  { n: 'Der Wirt', a: [['Wer sperrt dann mein Lokal auf?', 'KURZ']] },
-  { n: 'Der Pfarrer', a: [['Am Vormittag hab ich Messe.', 'KURZ']] },
-  { n: 'Schwiegermutter', a: [['Was kostet mich der Spass?', 'ZAHL']] },
-  { n: 'Der Postler', a: [['Ohne Moped komm ich nicht weg.', 'ABHOL']] },
-  { n: 'Ex-Schiri Horst', a: [['Bei euch pfeif ich nicht mal.', 'BIER']] },
-  { n: 'Der Busfahrer', a: [['Ich fahr euch nur. Spielen tu ich nicht.', 'LAUF']] },
-  { n: 'Mama vom Tormann', a: [['Der Bub schläft noch.', 'ABHOL']] },
-  { n: 'Zeugwart (Gegner)', joker: 'Ich bin eigentlich beim Gegner. Passt.' },
-  { n: 'Der Elefant', joker: 'Töröö! (Heisst: Bin dabei.)' },
-  { n: 'Otto H. Rauschbart', niete: 'Seit 1865 nicht mehr erreichbar.' },
-  { n: 'Brigg Town FC', a: [['Nach 1865 reden wir nicht mit euch.', 'BIER']] },
-  { n: 'FIVA-Präsident', a: [['Wir prüfen das. Antwort bis 2100.', 'KURZ']] },
-  { n: 'Die Actionfigur', a: [['Meine Knie sind nicht beweglich.', 'LAUF']] },
-  { n: 'Friseur Le Figaro', a: [['Samstag ist bei mir alles voll.', 'KURZ']] },
-  { n: 'Nummer von 2011', niete: 'Kein Anschluss unter dieser Nummer.' },
-  { n: 'Fax vom Verband', niete: 'Krrrrk. Piiiiep. Krrrk.' },
+  { n: "Ronny Rakete", a: [["Bin seit 2009 nicht mehr gelaufen.", "Du stehst nur im Tor", "2009 war ein gutes Jahr", "Dann wird es Zeit", "Lauf halt langsam", "Stehen kann ich.", "Langsam? Ich heisse Rakete."]] },
+  { n: "Zlatan aus Zwettl", a: [["Unter 500 Euro mach ich nix.", "Der Dauerbrenner zahlt", "Hier sind 5 Euro", "Du bist es nicht wert", "Wir zahlen in Bier", "Wenn der zahlt: immer.", "Bier trink ich nur aus Pokalen."]] },
+  { n: "Bezirksliga-Berti", a: [["Mein Kreuzband ist aus 1998.", "Unseres auch", "Ein Klassiker", "Nimm ein neues", "Wir schonen dich", "Unter Gleichen. Ich komm.", "Schonen? Ich bin Bezirksliga!"]] },
+  { n: "Toni Tiki-Taka", a: [["Mit euch? Da verlier ich ja.", "Tobi spielt auch", "Verlieren ist auch schön", "Diesmal nicht", "Wir haben trainiert", "Mit Tobi? Dann gewinnen wir.", "Trainiert. Guter Witz."]] },
+  { n: "Hacki Hinterholzer", a: [["Ich hab keine Schuhe mehr.", "Wir haben welche von 2011", "Spiel barfuss", "Der Wirt borgt dir Schlapfen", "Kauf dir schnell welche", "Retro. Gefällt mir.", "Kaufen? Am Sonntag?"]] },
+  { n: "Pepi Pressschlag", a: [["Bin grad beim Frühschoppen.", "Wir sind der zweite Frühschoppen", "So früh?", "Wir haben Wasser", "Trink schnell aus", "Zwei Frühschoppen. Ein Traum.", "Schnell trinken ist Verschwendung."]] },
+  { n: "Franz Flankengott", a: [["Mein Mofa ist kaputt.", "Wir holen dich mit dem Traktor", "Schieb es her", "Geh zu Fuss", "Reparier es schnell", "Traktor? Standesgemäss.", "Schnell? Das ist ein Mofa."]] },
+  { n: "Grätschen-Gustl", a: [["Darf ich wieder wen umhauen?", "Nur den Schiri", "Alle", "Nein", "Bitte nur leicht", "Den Schiri. Abgemacht.", "Leicht kann ich nicht."]] },
+  { n: "Der Platzwart", a: [["Ich muss den Rasen mähen.", "Wir treten ihn eh nieder", "Der Rasen ist egal", "Wir helfen dir mähen", "Mäh nachher", "Dann spar ich mir das Mähen.", "Nachher ist nichts mehr da."]] },
+  { n: "Dein Schwager", a: [["Ich kann gar nicht Fussball spielen.", "Wir auch nicht", "Merkt keiner", "Das lernst du", "Du gehst ins Tor", "Na dann pass ich ja dazu.", "Ins Tor? Da sieht mich jeder."]] },
+  { n: "Opa Erwin (81)", a: [["Ich hab eine neue Hüfte.", "Die muss eingespielt werden", "Zeig her", "Wir auch bald", "Dann lieber nicht", "Einspielen. Sagt der Doktor auch.", "Lieber nicht? Frechheit."]] },
+  { n: "Der Wirt", a: [["Wer sperrt dann mein Lokal auf?", "Deine Gäste sind eh alle am Platz", "Niemand", "Der Schmölli", "Sperr später auf", "Stimmt. Dann komm ich zu euch.", "Der ist schon drin. Seit gestern."]] },
+  { n: "Der Pfarrer", a: [["Am Vormittag hab ich Messe.", "Wir brauchen jeden Beistand", "Lass sie ausfallen", "Halt sie am Platz", "Bet einfach für uns", "Hoffnungslose Fälle. Ich komme.", "Gebetet hab ich schon. Half nichts."]] },
+  { n: "Schwiegermutter", a: [["Was kostet mich der Spass?", "Nur die Nerven", "500 Euro", "Nichts", "Ein Kuchen wär nett", "Nerven hab ich. Ich komm.", "Kuchen? Für euch back ich nicht."]] },
+  { n: "Der Postler", a: [["Ohne Moped komm ich nicht weg.", "Wir sind auf deiner Route", "Schick ein Packerl", "Geh zu Fuss", "Fahr mit dem Rad", "Stimmt. Ich komm eh vorbei.", "Rad? Ich bin Beamter."]] },
+  { n: "Ex-Schiri Horst", a: [["Bei euch pfeif ich nicht einmal.", "Du darfst mitspielen und foulen", "Dann pfeif auf uns", "Bitte, bitte", "Wir zahlen gut", "Foulen? Endlich einmal.", "Bestechung! Das melde ich."]] },
+  { n: "Der Busfahrer", a: [["Ich fahr euch nur. Spielen tu ich nicht.", "Im Tor sitzt du wie im Bus", "Aussteigen bitte", "Dann fahr im Kreis", "Nur eine Halbzeit", "Sitzen kann ich. Abfahrt.", "Halbzeit? Ich hab Lenkpause."]] },
+  { n: "Mama vom Tormann", a: [["Der Bub schläft noch.", "Dann spielen Sie selber", "Aufwecken", "Wir warten", "Wir kommen später wieder", "Ich? Na gut. Wo sind die Handschuhe?", "Später schläft er auch noch."]] },
+  { n: "Brigg Town FC", a: [["Nach 1865 reden wir nicht mit euch.", "Revanche. Nach 161 Jahren.", "Wir waren besser", "Sorry", "Vergessen wir das", "Revanche! Wir kommen mit dem Schiff.", "Vergessen? Niemals."]] },
+  { n: "FIVA-Präsident", a: [["Wir prüfen das. Antwort bis 2100.", "Wir haben Bier", "2100 passt", "Es eilt", "Wir zahlen", "Bier? Antrag genehmigt.", "Zahlen? Wir sind unbestechlich. Offiziell."]] },
+  { n: "Die Actionfigur", a: [["Meine Knie sind nicht beweglich.", "Unsere auch nicht", "Schade", "Wir biegen dich", "Dann steh im Tor", "Dann pass ich perfekt dazu.", "Ich bin original verpackt. Finger weg."]] },
+  { n: "Friseur Le Figaro", a: [["Samstag ist bei mir alles voll.", "Elf Haarschnitte warten am Platz", "Sperr zu", "Glatze geht schnell", "Wir kommen nachher", "Elf Kunden? Ich pack die Schere ein.", "Nachher hab ich zu."]] },
+  { n: "Model vom Reel", a: [["Ich hab ein Shooting. #model", "Am Platz ist das Licht besser", "Wir sind hübscher", "Sag ab", "Komm nachher", "Golden Hour am Kunstrasen. Deal.", "Nachher ist das Licht weg."]] },
+  { n: "BMW-Fahrer", a: [["Mein BMW springt nicht an. #bmw", "Wir schieben an", "Kauf einen Opel", "Geh zu Fuss", "Nimm den Bus", "Anschieben? Ihr seid echte Freunde.", "Bus? Ich fahr BMW."]] },
+  { n: "Der Elefant", joker: "Töröö! (Heisst: Bin dabei.)" },
+  { n: "Zeugwart (Gegner)", joker: "Ich bin eigentlich beim Gegner. Passt." },
+  { n: "Otto H. Rauschbart", niete: "Seit 1865 nicht mehr erreichbar." },
+  { n: "Nummer von 2011", niete: "Kein Anschluss unter dieser Nummer." },
+  { n: "Fax vom Verband", niete: "Krrrrk. Piiiiep. Krrrk." },
 ];
 const RAENGE_HAUBIS = [
-  [14, 'Telefonjoker', 'Du überredest sogar Kevin. Wer auch immer das ist.'],
-  [10, 'Kaderplaner', 'Die Bank ist voll. Das gab es seit 1865 nicht.'],
+  [12, 'Telefonjoker', 'Du überredest sogar Kevin. Wer auch immer das ist.'],
+  [9, 'Kaderplaner', 'Die Bank ist voll. Das gab es seit 1865 nicht.'],
   [6, 'Mannschaft komplett', 'Abfahrt nach Königswiesen. Einer fährt, alle trinken.'],
   [3, 'Halbe Mannschaft', 'Zu wenige. Schüdi muss ran. Das Knie ahnt es.'],
   [1, 'Einer kommt', 'Besser als beim Training.'],
@@ -816,16 +865,18 @@ function aussehen(name){
   const hemd = HEMDEN[(h >> 3) % HEMDEN.length];
   return { haar: HAARE[h % HAARE.length], hemd, aermel: hemd };
 }
-const TEL_Y = 34, knopfY = i => TEL_Y + 104 + i * 26;
+const TEL_Y = 34, KN_H = 25, knopfY = i => TEL_Y + 100 + i * (KN_H + 3);
 function starteHaubis(){
   S.mode = 'haubis'; S.spiel = 'haubis'; S.aufgabe = null; S.teile = []; S.rekord = false;
-  Hb = { zeit: 45, zusagen: 0, deck: [], akt: null, ph: '', pt: 0, warte: 0, opts: [], ok: false, antwort: '', kopf: '', komplett: false, dauer: 1, tick: 99, deckNot: [], deckAllg: [], anrufe: 0, strafe: false };
+  Hb = { zeit: 50, zusagen: 0, deck: [], deckNot: [], benutzt: {}, akt: null, ph: '', pt: 0, warte: 0, opts: [], ok: false, antwort: '', kopf: '',
+         komplett: false, dauer: 1, tick: 99, anrufe: 0, strafe: false, frist: 0, fristMax: 0, stufe: 0, stufeT: -9 };
   snd.start(); naechsterAnruf();
 }
+const haubisStufe = () => Hb.zusagen < 4 ? 0 : Hb.zusagen < 8 ? 1 : 2;
 function naechsterAnruf(){
   Hb.anrufe++;
   let c;
-  if (Math.random() < Math.min(.6, (Hb.anrufe - 3) * .09)){
+  if (Math.random() < Math.min(.45, (Hb.anrufe - 4) * .07)){
     if (!Hb.deckNot.length) Hb.deckNot = misch(NOTFALL.slice());
     c = Object.assign({ not: true }, Hb.deckNot.pop());
   } else {
@@ -834,20 +885,30 @@ function naechsterAnruf(){
   }
   let a = null;
   if (c.a){
-    if (c.not || Math.random() < .25){ const haeufig = c.a.filter(x => !x[2]); a = Math.random() < .2 ? wahl(c.a) : wahl(haeufig.length ? haeufig : c.a); }
-    else { if (!Hb.deckAllg.length) Hb.deckAllg = misch(ALLGEMEIN.slice()); a = Hb.deckAllg.pop(); }
+    const schon = Hb.benutzt[c.n] || (Hb.benutzt[c.n] = []);
+    let frei = c.a.map((x, i) => i).filter(i => !schon.includes(i) && (!c.a[i][7] || Math.random() < .25));
+    if (!frei.length) frei = c.a.map((x, i) => i).filter(i => !c.a[i][7]);
+    const idx = wahl(frei); schon.push(idx); a = c.a[idx];
   }
-  Hb.akt = { c, text: a ? a[0] : (c.text || '') };
+  const stufe = haubisStufe();
+  if (stufe > Hb.stufe){ Hb.stufe = stufe; Hb.stufeT = S.t; }
+  Hb.akt = { c, a, text: a ? a[0] : (c.text || '') };
   Hb.ph = 'klingelt'; Hb.pt = S.t; Hb.warte = .55 + (c.warte || 0);
+  Hb.fristMax = 0;
   if (c.kevin) Hb.opts = [['Wer?', 1], ['Welcher Kevin?', 1], ['Kennen wir uns?', 1]];
   else if (a){
-    const falsch = misch(Object.keys(ARG).filter(k => k !== a[1])).slice(0, Hb.zusagen >= 6 ? 3 : 2);
-    Hb.opts = misch([[ARG[a[1]], 1, a[1]]].concat(falsch.map(k => [ARG[k], 0, k])));
+    let falsch = stufe === 0 ? [a[2], a[3]] : [a[2], a[3], a[4]];
+    if (stufe === 2){
+      const andere = c.a.filter(x => x !== a);
+      falsch = andere.length ? [a[3], a[4], wahl(andere)[1]] : [a[2], a[3], a[4]];
+      Hb.fristMax = Math.max(3.5, 6 - (Hb.zusagen - 8) * .25);
+    }
+    Hb.opts = misch([[a[1], 1]].concat(falsch.map(f => [f, 0])));
   } else Hb.opts = [];
   snd.klingel();
 }
 function haubisErgebnis(ok, antwort, plus, kopf, ohneStrafe){
-  Hb.ph = 'ergebnis'; Hb.ok = ok; Hb.antwort = antwort; Hb.kopf = kopf; Hb.pt = S.t; Hb.dauer = ok ? 1.1 : 1.3; Hb.strafe = !ok && !ohneStrafe;
+  Hb.ph = 'ergebnis'; Hb.ok = ok; Hb.antwort = antwort; Hb.kopf = kopf; Hb.pt = S.t; Hb.dauer = ok ? 1.3 : 1.5; Hb.strafe = !ok && !ohneStrafe;
   if (!ok && ohneStrafe){ snd.gehalten(); return; }
   if (ok){
     Hb.zusagen += plus; snd.tor(); konfetti(W / 2, TEL_Y + 60, 24);
@@ -861,15 +922,16 @@ function haubisErgebnis(ok, antwort, plus, kopf, ohneStrafe){
 function haubisWahl(i){
   if (!Hb || Hb.ph !== 'frage') return;
   const o = Hb.opts[i]; if (!o) return;
-  if (o[1]) haubisErgebnis(true, Hb.akt.c.kevin ? 'Kevin kommt. Keiner weiss, wer das ist.' : OK_ANTWORT[o[2]], 1, 'Zusage!');
-  else haubisErgebnis(false, wahl(NEIN), 0, 'Aufgelegt!');
+  const a = Hb.akt.a;
+  if (o[1]) haubisErgebnis(true, Hb.akt.c.kevin ? 'Kevin kommt. Keiner weiss, wer das ist.' : (a ? a[5] : 'Passt.'), 1, 'Zusage!');
+  else haubisErgebnis(false, a && o[0] === a[4] && a[6] ? a[6] : wahl(NEIN), 0, 'Aufgelegt!');
 }
 function haubisTipp(p){
-  if (Hb.ph === 'ergebnis'){ if (S.t - Hb.pt > .35) Hb.pt = -9; return; }
+  if (Hb.ph === 'ergebnis'){ if (S.t - Hb.pt > .5) Hb.pt = -9; return; }
   if (Hb.ph !== 'frage' || !p) return;
   for (let i = 0; i < Hb.opts.length; i++){
     const y = knopfY(i);
-    if (p.x >= 18 && p.x <= W - 18 && p.y >= y - 1 && p.y < y + 25){ haubisWahl(i); return; }
+    if (p.x >= 16 && p.x <= W - 16 && p.y >= y - 1 && p.y < y + KN_H + 2){ haubisWahl(i); return; }
   }
 }
 function updateHaubis(dt){
@@ -881,7 +943,10 @@ function updateHaubis(dt){
     const c = Hb.akt.c;
     if (c.joker) haubisErgebnis(true, c.joker, c.doppelt ? 2 : 1, c.doppelt ? 'Doppelt!' : 'Joker!');
     else if (c.niete) haubisErgebnis(false, c.niete, 0, 'Besetzt!', true);
-    else Hb.ph = 'frage';
+    else { Hb.ph = 'frage'; Hb.frist = Hb.fristMax; }
+  } else if (Hb.ph === 'frage' && Hb.fristMax > 0){
+    Hb.frist -= dt;
+    if (Hb.frist <= 0) haubisErgebnis(false, 'Zu lang überlegt. Aufgelegt.', 0, 'Zu langsam!');
   } else if (Hb.ph === 'ergebnis' && S.t - Hb.pt >= Hb.dauer) naechsterAnruf();
 }
 function tisch(){
@@ -892,7 +957,7 @@ function tisch(){
 }
 function zeichneHaubis(){
   tisch();
-  figur(W / 2, H - 13, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: '#3b3b3b' });
+  figur(W / 2, H - 13, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: HAUT });
   text('Schüdi (Dienst)', W / 2, H - 9, 1, WEISS, 'c');
   px(0, 0, W, 18, SCHWARZ); px(0, 18, W, 1, GELB);
   text('Zusagen', 4, 6, 1, WEISS); text(pad3(Hb.zusagen), 50, 2, 2, GELB);
@@ -900,34 +965,38 @@ function zeichneHaubis(){
   text('0:' + String(sek).padStart(2, '0'), W - 4, 2, 2, sek <= 10 && Math.floor(S.t * 4) % 2 ? '#ff5252' : WEISS, 'r');
   for (let i = 0; i < 6; i++) px(W / 2 - 41 + i * 12, 22, 9, 8, i < Hb.zusagen ? GELB : '#3b2410');
   if (Hb.zusagen > 6) text('+' + (Hb.zusagen - 6), W / 2 + 34, 23, 1, GELB);
-  px(12, TEL_Y, W - 24, 216, SCHWARZ); px(15, TEL_Y + 3, W - 30, 210, '#1f1f1f');
+  px(10, TEL_Y, W - 20, 216, SCHWARZ); px(13, TEL_Y + 3, W - 26, 210, '#1f1f1f');
   const c = Hb.akt.c, froh = Hb.ph === 'ergebnis' && Hb.ok;
-  text(c.not ? 'Notfall-Kontakt' : 'Anruf bei', W / 2, TEL_Y + 7, 1, c.not ? '#ff8a80' : '#bdbdbd', 'c');
+  text(c.not ? 'Notfall-Kontakt' : 'Anruf bei', W / 2, TEL_Y + 6, 1, c.not ? '#ff8a80' : '#bdbdbd', 'c');
   const nm = c.kevin ? 'Kevin (?)' : c.n, ns = tw(nm, 2) <= W - 40 ? 2 : 1;
-  text(nm, W / 2, TEL_Y + (ns === 2 ? 18 : 22), ns, GELB, 'c');
-  gross(36, TEL_Y + 94, Object.assign({ blick: 'vorn', mund: froh ? 'froh' : (Hb.ph === 'ergebnis' ? 'traurig' : ''), arme: froh ? 'hoch' : '' }, aussehen(c.n)));
+  text(nm, W / 2, TEL_Y + (ns === 2 ? 16 : 20), ns, GELB, 'c');
+  gross(34, TEL_Y + 88, Object.assign({ blick: 'vorn', mund: froh ? 'froh' : (Hb.ph === 'ergebnis' ? 'traurig' : ''), arme: froh ? 'hoch' : '' }, aussehen(c.n)));
   let bt;
   if (Hb.ph === 'klingelt') bt = S.t - Hb.pt > .55 ? '...' : 'Tuut' + '.'.repeat(1 + Math.floor(S.t * 6) % 3);
   else bt = Hb.ph === 'frage' ? Hb.akt.text : Hb.antwort;
-  px(58, TEL_Y + 40, W - 78, 54, WEISS); px(54, TEL_Y + 58, 4, 6, WEISS);
-  umbruch(bt, 16).slice(0, 5).forEach((l, i) => text(l, 62, TEL_Y + 45 + i * 9, 1, SCHWARZ));
-  if (Hb.ph === 'frage') Hb.opts.forEach((o, i) => {
-    const y = knopfY(i);
-    px(20, y, W - 40, 23, GELB); px(20, y + 21, W - 40, 2, '#b89b00'); text(o[0], W / 2, y + 7, 1, SCHWARZ, 'c');
-  });
-  else if (Hb.ph === 'ergebnis'){
-    const y = knopfY(0) + 12;
+  px(56, TEL_Y + 36, W - 72, 56, WEISS); px(52, TEL_Y + 54, 4, 6, WEISS);
+  umbruch(bt, 17).slice(0, 5).forEach((l, i) => text(l, 60, TEL_Y + 41 + i * 9, 1, SCHWARZ));
+  if (Hb.ph === 'frage'){
+    if (Hb.fristMax > 0){ px(20, TEL_Y + 94, W - 40, 3, '#444'); px(20, TEL_Y + 94, Math.round((W - 40) * clamp(Hb.frist / Hb.fristMax, 0, 1)), 3, Hb.frist < 1.5 ? '#ff5252' : GELB); }
+    Hb.opts.forEach((o, i) => {
+      const y = knopfY(i), z = umbruch(o[0], 23).slice(0, 2);
+      px(16, y, W - 32, KN_H, GELB); px(16, y + KN_H - 2, W - 32, 2, '#b89b00');
+      z.forEach((l, j) => text(l, W / 2, y + (z.length > 1 ? 4 : 8) + j * 9, 1, SCHWARZ, 'c'));
+    });
+  } else if (Hb.ph === 'ergebnis'){
+    const y = knopfY(0) + 14;
     px(20, y, W - 40, 34, Hb.ok ? (Math.floor(S.t * 10) % 2 ? WEISS : GELB) : '#d32f2f');
     text(Hb.kopf, W / 2, y + 10, 2, Hb.ok ? SCHWARZ : WEISS, 'c');
     if (Hb.strafe) text('-3 Sekunden', W / 2, y + 42, 1, '#ff8a80', 'c');
   }
+  if (S.t - Hb.stufeT < 1.8 && Math.floor(S.t * 6) % 2){ px(20, 21, W - 40, 11, '#d32f2f'); text(Hb.stufe === 1 ? 'Jetzt wird es zäher' : 'Jetzt läuft die Uhr mit', W / 2, 23, 1, WEISS, 'c'); }
 }
 function zeichneHaubisTitel(){
   tisch();
   text('< Menü', 4, 6, 1, WEISS);
   text('Haubis-', W / 2 + 2, 30, 3, SCHWARZ, 'c'); text('Hotline', W / 2 + 2, 56, 3, SCHWARZ, 'c');
   text('Haubis-', W / 2, 28, 3, GELB, 'c'); text('Hotline', W / 2, 54, 3, GELB, 'c');
-  ['Ybbs, 07:14 Uhr.', 'Sechs haben abgesagt.', 'Ruf alle durch!', '', 'Tippe das Argument, das', 'zur Ausrede passt.', 'Falsch kostet 3 Sekunden.']
+  ['Ybbs, 07:14 Uhr.', 'Sechs haben abgesagt.', 'Ruf alle durch!', '', 'Nur eine Antwort zieht:', 'die, die zur Person passt.', 'Falsch kostet 3 Sekunden.']
     .forEach((l, i) => text(l, W / 2, 92 + i * 11, 1, i < 3 ? WEISS : '#ffe9a8', 'c'));
   text('Bestwert ' + pad3(S.best.haubis), W / 2, 182, 1, GELB, 'c');
   if (Math.floor(S.t * 2.5) % 2){ px(22, 198, W - 44, 15, SCHWARZ); text('Tippen = Anrufen', W / 2, 202, 1, GELB, 'c'); }
