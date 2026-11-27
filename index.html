@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="robots" content="noindex, nofollow">
+<title>RB Arcade</title>
+<link rel="icon" href="logo.jpg">
+<link rel="apple-touch-icon" href="logo.jpg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#111;overflow:hidden;overscroll-behavior:none}
+body{display:flex;align-items:center;justify-content:center;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;outline:none;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Fersenkönig. Tippen oder Leertaste drücken, wenn der Ball an der Ferse ist."></canvas>
+<script>
+/* =====================================================================
+   FERSENKÖNIG – Sprüche zum Anpassen
+   ===================================================================== */
+const SPRUCH = {
+  tor: [
+    'Mit der Ferse. Das glaubt dir keiner.',
+    'Die Fersenkommission ist sprachlos.',
+    'Wegi schaut jetzt ganz genau zu.',
+    'So einfach wär\'s also.',
+    'Schüdi notiert: Geht doch.',
+    'Haltungsnote 10. Und diesmal sogar drin.',
+    'Tobi fühlt sich bedroht.',
+    'Das war Absicht. Sagst du.',
+  ],
+  perfekt: ['Genau in die Mitte. Unverschämt.', 'Traumferse. Bitte einrahmen.'],
+  daneben: [
+    'Technisch einwandfrei. Nur das Tor stand woanders.',
+    'Haltungsnote: 10 von 10.',
+    'Tobi hätte den gemacht.',
+    'Originalgetreu wie beim Wegi.',
+    'Der Ball ist jetzt beim Wirt.',
+    'Schön war\'s trotzdem.',
+    'Das Tor wurde kurzfristig verschoben.',
+  ],
+  pfosten: [
+    'Der Pfosten trainiert öfter als ihr.',
+    'Aluminium. Zählt leider nicht.',
+    'So knapp war Wegi noch nie.',
+    'Der Pfosten hat heuer mehr Einsätze als Schüdi.',
+  ],
+  gehalten: [
+    'Der Tormann hat trainiert. Als Einziger.',
+    'Zu zentral. Passiert den Besten.',
+    'Gehalten. Mit der Hand, der Feigling.',
+    'Der hat zugesagt und ist sogar gekommen.',
+  ],
+  luftloch: [
+    'Die Ferse war da. Der Ball nicht.',
+    'Schönes Luftloch.',
+    'Schüdi greift sich ans Knie.',
+    'Zu früh gefreut. Und zu früh getreten.',
+  ],
+  verschlafen: [
+    'Der Ball war schon da.',
+    'Aufwachen, es wird gespielt.',
+    'Trainingsbeteiligung: wie immer.',
+    'Er dachte, es ist abgesagt.',
+  ],
+};
+const MEILENSTEIN = {
+  1: 'Erstes Tor. Damit offiziell besser als das Original.',
+  5: 'Fünf Tore. Schüdi humpelt zum Gratulieren.',
+  10: 'Zehn! Tobi wird nervös.',
+  15: 'Fünfzehn. Der Wirt gibt eine Runde aus.',
+  20: 'Zwanzig. Die FIVA ruft an.',
+  30: 'Dreissig. Jetzt wird es peinlich für Wegi.',
+};
+const RAENGE = [
+  [28, 'Fersenkönig', 'Otto Heinrich wäre stolz. Wegi ist es nicht.'],
+  [18, 'Fersenmeister', 'Die Fersenkommission bittet um ein Autogramm.'],
+  [10, 'Fersengeselle', 'Tobi fragt, ob er sich Sorgen machen muss.'],
+  [5, 'Fersenlehrling', 'Schüdi nickt anerkennend. Das Knie knackt dabei.'],
+  [1, 'Besser als Wegi', 'Das ging schnell.'],
+  [0, 'Wegi-Niveau', 'Originalgetreu: null Tore mit der Ferse.'],
+];
+const LAUFTEXT = '+++ INSERT BIER +++ KEIN TRAINING NÖTIG +++ WEGIS BESTWERT: 0 +++ TIPPEN, WENN DIE GELBE LINIE INS TOR ZEIGT +++ DREI FEHLVERSUCHE, DANN ABPFIFF +++ 5 TORE IN SERIE = 1 VERSUCH ZURÜCK ';
+
+/* =====================================================================
+   AUSREDEN-AUTOMAT – kommt nach jedem Abpfiff. Drei Walzen: was, warum, Zusatz.
+   Jede Zeile höchstens 25 Zeichen.
+   ===================================================================== */
+const AUSREDE = [
+  ['Der Rasen', 'Der Ball', 'Das Knie', 'Die Sonne', 'Der Schiri', 'Das Handy', 'Der Wind', 'Das Tor', 'Die Ferse',
+   'Der Kaffee', 'Das Bier von gestern', 'Der Bildschirm', 'Mein Daumen', 'Der Wirt', 'Das WLAN', 'Die Semmel'],
+  ['war zu grün', 'war nicht rund', 'hat gezwickt', 'hat geblendet', 'war gegen uns', 'war zu langsam', 'kam von der Seite',
+   'stand falsch', 'war noch kalt', 'war zu stark', 'hat gewirkt', 'war fettig', 'war müde', 'hat abgelenkt', 'ist abgestürzt'],
+  ['und Tobi war nicht da', 'und das Knie zwickt', 'und Training war abgesagt', 'und Wegi hat zugeschaut', 'und es war zu früh',
+   'und der Bicka zahlt eh', 'und Schüdi sagt das auch', 'und überhaupt', 'und ich war beim Fritz', 'und das war Absicht',
+   'und Schmöli war schuld', 'und das zählt nicht', 'und Klaus hat geraucht', 'und Kevin war auch da'],
+];
+
+/* =====================================================================
+   HAUBIS-HOTLINE – Anrufer und ihre Ausreden.
+   Format: ['Ausrede', 'ARGUMENT'] – das Argument ist die richtige Antwort.
+   Ein drittes Feld 1 heisst: kommt nur selten.
+   ===================================================================== */
+const ARG = { BIER: 'Es gibt Bier', LAUF: 'Musst nicht laufen', ABHOL: 'Wir holen dich ab',
+              KURZ: 'Dauert nur kurz', TOBI: 'Tobi spielt auch', ZAHL: 'Bicka zahlt' };
+const OK_ANTWORT = { BIER: 'Sag das doch gleich.', LAUF: 'Stehen kann ich.', ABHOL: 'Aber pünktlich. Haha.',
+                     KURZ: 'Das sagt ihr jedes Mal.', TOBI: 'Dann gewinnen wir ja.', ZAHL: 'Wenn der Bicka zahlt, immer.' };
+const NEIN = ['Aufgelegt.', 'Falsches Argument.', 'Der hebt heute nicht mehr ab.', 'Das zieht bei mir nicht.', 'Netter Versuch.'];
+const ANRUFER = [
+  { n: 'Bicka', a: [['Ich zahl eh schon alles.', 'BIER'], ['Muss noch einen Ofen setzen.', 'KURZ'], ['Im Hotel ist grad Frühstück.', 'KURZ']] },
+  { n: 'Gery', a: [['Muss einen Plan fertig zeichnen.', 'KURZ'], ['Ist der Platz überhaupt gerade?', 'BIER']] },
+  { n: 'Klaus', a: [['Bin ich da überhaupt versichert?', 'LAUF'], ['Hab keine Tschick mehr.', 'ZAHL']] },
+  { n: 'Wegi', a: [['Hab schon zwei Bier. Bin fertig.', 'LAUF'], ['Trifft eh keiner ausser Tobi.', 'TOBI']] },
+  { n: 'Schüdi', a: [['Ich bin eh da. Ich hab Dienst.', 'KURZ'], ['Das Knie. Du weisst schon.', 'LAUF']] },
+  { n: 'Bensch', a: [['Vom Yspertal ist das eine Weltreise.', 'ABHOL']] },
+  { n: 'Kay', a: [['Ich kann die WG nicht allein lassen.', 'KURZ'], ['War seit Jahren nicht aus der WG.', 'ABHOL']] },
+  { n: 'Dronca', warte: 1.3, a: [['Ah, servas! Hab kein Auto da.', 'ABHOL']] },
+  { n: 'Lux', a: [['Muss noch einen Server neu starten.', 'KURZ'], ['Hab Kundschaft. Die läuft nicht davon.', 'KURZ', 1]] },
+  { n: 'Dangl', a: [['Die Fische beissen gerade.', 'BIER'], ['Sitz seit vier am Wasser.', 'ABHOL']] },
+  { n: 'Schmöli', a: [['Bin noch von gestern da.', 'LAUF'], ['Letztes Mal hatte ich Nasenbluten.', 'BIER']] },
+  { n: 'Koch', a: [['Hab heute Discgolf.', 'KURZ'], ['Fussball? Gibt es das auch mit Scheibe?', 'BIER']] },
+  { n: 'Markus', a: [['Bin erst um vier vom Fritz heim.', 'LAUF']] },
+  { n: 'Karl', joker: 'Passt. Bin in 45 Minuten da.' },
+  { n: 'Kevin', kevin: true, text: 'Servas, da ist der Kevin!' },
+  { n: 'Tobi', joker: 'Bin schon unterwegs.', doppelt: true },
+];
+/* Notfall-Kontakte: kommen umso öfter, je länger die Runde dauert.
+   joker = sagt von selbst zu, niete = geht ins Leere (kostet nur Zeit). */
+const NOTFALL = [
+  { n: 'Ronny Rakete', a: [['Bin seit 2009 nicht mehr gelaufen.', 'LAUF']] },
+  { n: 'Zlatan aus Zwettl', a: [['Unter 500 Euro mach ich nix.', 'ZAHL']] },
+  { n: 'Bezirksliga-Berti', a: [['Mein Kreuzband ist aus 1998.', 'LAUF']] },
+  { n: 'Toni Tiki-Taka', a: [['Mit euch? Da verlier ich ja.', 'TOBI']] },
+  { n: 'Hacki Hinterholzer', a: [['Ich hab keine Schuhe mehr.', 'ZAHL']] },
+  { n: 'Pepi Pressschlag', a: [['Bin grad beim Frühschoppen.', 'BIER']] },
+  { n: 'Franz Flankengott', a: [['Mein Mofa ist kaputt.', 'ABHOL']] },
+  { n: 'Grätschen-Gustl', a: [['Was springt für mich raus?', 'BIER']] },
+  { n: 'Der Platzwart', a: [['Ich muss den Rasen mähen.', 'KURZ']] },
+  { n: 'Dein Schwager', a: [['Ich kann gar nicht Fussball spielen.', 'TOBI']] },
+  { n: 'Opa Erwin (81)', a: [['Ich hab eine neue Hüfte.', 'LAUF']] },
+  { n: 'Der Wirt', a: [['Wer sperrt dann mein Lokal auf?', 'KURZ']] },
+  { n: 'Der Pfarrer', a: [['Am Vormittag hab ich Messe.', 'KURZ']] },
+  { n: 'Schwiegermutter', a: [['Was kostet mich der Spass?', 'ZAHL']] },
+  { n: 'Der Postler', a: [['Ohne Moped komm ich nicht weg.', 'ABHOL']] },
+  { n: 'Ex-Schiri Horst', a: [['Bei euch pfeif ich nicht mal.', 'BIER']] },
+  { n: 'Der Busfahrer', a: [['Ich fahr euch nur. Spielen tu ich nicht.', 'LAUF']] },
+  { n: 'Mama vom Tormann', a: [['Der Bub schläft noch.', 'ABHOL']] },
+  { n: 'Zeugwart (Gegner)', joker: 'Ich bin eigentlich beim Gegner. Passt.' },
+  { n: 'Nummer von 2011', niete: 'Kein Anschluss unter dieser Nummer.' },
+  { n: 'Fax vom Verband', niete: 'Krrrrk. Piiiiep. Krrrk.' },
+];
+const RAENGE_HAUBIS = [
+  [14, 'Telefonjoker', 'Du überredest sogar Kevin. Wer auch immer das ist.'],
+  [10, 'Kaderplaner', 'Die Bank ist voll. Das gab es seit 1865 nicht.'],
+  [6, 'Mannschaft komplett', 'Abfahrt nach Königswiesen. Einer fährt, alle trinken.'],
+  [3, 'Halbe Mannschaft', 'Zu wenige. Schüdi muss ran. Das Knie ahnt es.'],
+  [1, 'Einer kommt', 'Besser als beim Training.'],
+  [0, 'Turnier abgesagt', 'Sitzen bleiben. Noch ein Kaffee.'],
+];
+
+/* =====================================================================
+   Technik
+   ===================================================================== */
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const W = 180; let H = 320;
+const GELB = '#ffd90f', SCHWARZ = '#111', WEISS = '#fff';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const wahl = a => a[Math.floor(Math.random() * a.length)];
+const lerp = (a, b, p) => a + (b - a) * p;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function groesse(){
+  const vw = innerWidth, vh = innerHeight;
+  const w = Math.min(vw, vh * 0.6);
+  H = clamp(Math.round(180 * vh / w), 300, 400);
+  cv.width = W; cv.height = H;
+  cv.style.width = w + 'px'; cv.style.height = (w * H / W) + 'px';
+}
+addEventListener('resize', groesse); groesse();
+
+const logoBild = new Image(); logoBild.src = 'logo.jpg';
+
+/* ---- Pixelschrift 5x7 ---- */
+const GL = {
+ 'A':'.###./#...#/#...#/#####/#...#/#...#/#...#','B':'####./#...#/#...#/####./#...#/#...#/####.',
+ 'C':'.###./#...#/#..../#..../#..../#...#/.###.','D':'####./#...#/#...#/#...#/#...#/#...#/####.',
+ 'E':'#####/#..../#..../####./#..../#..../#####','F':'#####/#..../#..../####./#..../#..../#....',
+ 'G':'.###./#...#/#..../#.###/#...#/#...#/.###.','H':'#...#/#...#/#...#/#####/#...#/#...#/#...#',
+ 'I':'.###./..#../..#../..#../..#../..#../.###.','J':'..###/...#./...#./...#./...#./#..#./.##..',
+ 'K':'#...#/#..#./#.#../##.../#.#../#..#./#...#','L':'#..../#..../#..../#..../#..../#..../#####',
+ 'M':'#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#','N':'#...#/##..#/#.#.#/#..##/#...#/#...#/#...#',
+ 'O':'.###./#...#/#...#/#...#/#...#/#...#/.###.','P':'####./#...#/#...#/####./#..../#..../#....',
+ 'Q':'.###./#...#/#...#/#...#/#.#.#/#..#./.##.#','R':'####./#...#/#...#/####./#.#../#..#./#...#',
+ 'S':'.####/#..../#..../.###./....#/....#/####.','T':'#####/..#../..#../..#../..#../..#../..#..',
+ 'U':'#...#/#...#/#...#/#...#/#...#/#...#/.###.','V':'#...#/#...#/#...#/#...#/#...#/.#.#./..#..',
+ 'W':'#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#','X':'#...#/#...#/.#.#./..#../.#.#./#...#/#...#',
+ 'Y':'#...#/#...#/.#.#./..#../..#../..#../..#..','Z':'#####/....#/...#./..#../.#.../#..../#####',
+ 'Ä':'#...#/.###./#...#/#...#/#####/#...#/#...#','Ö':'#...#/.###./#...#/#...#/#...#/#...#/.###.',
+ 'Ü':'#...#/...../#...#/#...#/#...#/#...#/.###.',
+ '0':'.###./#...#/#..##/#.#.#/##..#/#...#/.###.','1':'..#../.##../..#../..#../..#../..#../.###.',
+ '2':'.###./#...#/....#/...#./..#../.#.../#####','3':'####./....#/....#/.###./....#/....#/####.',
+ '4':'...#./..##./.#.#./#..#./#####/...#./...#.','5':'#####/#..../####./....#/....#/#...#/.###.',
+ '6':'.###./#..../#..../####./#...#/#...#/.###.','7':'#####/....#/...#./..#../..#../..#../..#..',
+ '8':'.###./#...#/#...#/.###./#...#/#...#/.###.','9':'.###./#...#/#...#/.####/....#/....#/.###.',
+ '.':'...../...../...../...../...../.##../.##..',',':'...../...../...../...../.##../..#../.#...',
+ '!':'..#../..#../..#../..#../..#../...../..#..','?':'.###./#...#/....#/...#./..#../...../..#..',
+ ':':'...../.##../.##../...../.##../.##../.....','-':'...../...../...../#####/...../...../.....',
+ '+':'...../..#../..#../#####/..#../..#../.....','=':'...../...../#####/...../#####/...../.....',
+ "'":'..#../..#../...../...../...../...../.....','"':'.#.#./.#.#./...../...../...../...../.....',
+ '%':'##..#/##..#/...#./..#../.#.../#..##/#..##','/':'....#/....#/...#./..#../.#.../#..../#....',
+ '<':'...#./..#../.#.../#..../.#.../..#../...#.','>':'.#.../..#../...#./....#/...#./..#../.#...',
+ '(':'...#./..#../.#.../.#.../.#.../..#../...#.',')':'.#.../..#../...#./...#./...#./..#../.#...',
+};
+const FONT = {};
+for (const k in GL) FONT[k] = GL[k].split('/').map(r => [...r].map(ch => ch === '#'));
+const norm = s => String(s).toUpperCase().replace(/[„“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/’/g, "'");
+const tw = (s, sc = 1) => norm(s).length * 6 * sc - sc;
+function text(s, x, y, sc = 1, col = WEISS, al = 'l'){
+  s = norm(s);
+  if (al === 'c') x -= tw(s, sc) / 2; else if (al === 'r') x -= tw(s, sc);
+  x = Math.round(x); y = Math.round(y); g.fillStyle = col;
+  for (const ch of s){
+    const m = FONT[ch];
+    if (m) for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (m[r][c]) g.fillRect(x + c * sc, y + r * sc, sc, sc);
+    x += 6 * sc;
+  }
+}
+function umbruch(s, max){
+  const out = []; let z = '';
+  for (const w of norm(s).split(' ')){
+    if ((z + ' ' + w).trim().length > max){ out.push(z); z = w; } else z = (z + ' ' + w).trim();
+  }
+  if (z) out.push(z);
+  return out;
+}
+const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const pad3 = n => String(n).padStart(3, '0');
+
+/* ---- Speicher ---- */
+function lies(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+function schreib(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+/* ---- Zustand ---- */
+const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
+  best: { ferse: parseInt(lies('fersenkoenig-best', '0'), 10) || 0, haubis: parseInt(lies('rbarcade-haubis-best', '0'), 10) || 0 },
+  spiel: 'ferse', punkte: 0, ton: lies('fersenkoenig-ton', '1') === '1',
+  msg: null, teile: [], rekord: false, overT: 0, kopiert: -9, beben: 0, blitz: 0, netz: -9, introEv: 0,
+  introTeil: 'logo', mt: 0, hinweis: -9 };
+
+/* Die Sammlung: weitere Spiele hier eintragen und bereit auf true stellen. */
+const SPIELE = [
+  { id: 'ferse', name: 'Fersenkönig', zeile: () => 'Bestwert ' + pad3(S.best.ferse), bereit: true,
+    figur: { blick: 'vorn', mund: 'froh', krone: true }, start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
+  { id: 'haubis', name: 'Haubis-Hotline', zeile: () => 'Bestwert ' + pad3(S.best.haubis), bereit: true,
+    figur: { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', haar: '#2b2b2b' }, start: () => { S.mode = 'haubisTitel'; S.teile = []; } },
+  { id: 'knie', name: 'Schüdis Knie', zeile: () => 'Bald: Knie in Reha', bereit: false,
+    figur: { blick: 'vorn', hemd: '#d32f2f', aermel: '#d32f2f', haar: '#3b3b3b', mund: 'traurig' } },
+  { id: 'tobi', name: 'Alles zu Tobi', zeile: () => 'Bald: Tobi am Buffet', bereit: false,
+    figur: { blick: 'vorn', arme: 'hoch', mund: 'froh', haar: '#2b2b2b' } },
+];
+const PX = 90, REACH = 26, M = 3.3, TY = 62, RUN = 0.5;
+const PY = () => H - 92, START = () => H + 56;
+let T = { x: 90, w: 76, basis: 90 }, B = null, V = null, K = null, Wg = { y: 0 };
+
+/* ---- Ton ---- */
+let ac = null;
+function audio(){
+  if (!ac){ try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+function pieps(f, start = 0, d = .08, vol = .05, f2 = 0, typ = 'square'){
+  if (!ac || !S.ton) return;
+  const t = ac.currentTime + start, o = ac.createOscillator(), a = ac.createGain();
+  o.type = typ; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  a.gain.setValueAtTime(vol, t); a.gain.setValueAtTime(vol, t + d * .7); a.gain.linearRampToValueAtTime(0, t + d);
+  o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+}
+const snd = {
+  schritt: () => pieps(180, 0, .03, .025),
+  kick: () => pieps(260, 0, .1, .07, 60),
+  tor: () => [523, 659, 784, 1047, 1319].forEach((f, i) => pieps(f, i * .07, i === 4 ? .32 : .07)),
+  pfosten: () => { pieps(1568, 0, .05, .05); pieps(1175, .07, .12, .05); },
+  fehler: () => { pieps(330, 0, .16, .05, 200); pieps(220, .18, .3, .05, 98); },
+  gehalten: () => { pieps(196, 0, .1); pieps(147, .12, .22); },
+  start: () => { pieps(659, 0, .07); pieps(988, .08, .16); },
+  leben: () => { pieps(784, .42, .06); pieps(1568, .49, .16); },
+  aus: () => [392, 330, 262, 196, 131].forEach((f, i) => pieps(f, i * .16, i === 4 ? .5 : .15, .05, 0, 'triangle')),
+  krone: () => [1047, 1319, 1568, 2093].forEach((f, i) => pieps(f, i * .05, .06, .04)),
+  klingel: () => { [0, .16].forEach(d => { pieps(1320, d, .05, .035); pieps(1760, d + .05, .05, .035); }); },
+  walze: () => pieps(520, 0, .02, .02),
+  halt: () => pieps(880, 0, .05, .04),
+  knall: () => { pieps(110, 0, .25, .09, 40); [392, 523, 659, 784].forEach((f, i) => pieps(f, .05 + i * .08, i === 3 ? .4 : .08)); },
+};
+
+/* ---- Hintergrundmusik: kleine Chiptune-Schleife (a-Moll, G, F, G) ---- */
+const MUSIK = { bpm: 126, schritt: 0, naechste: 0,
+  bass: [110,0,110,165, 110,0,131,165,  98,0,98,147, 98,0,123,147,  87,0,87,131, 87,0,110,131,  98,0,98,147, 98,123,147,196],
+  lead: [659,0,523,0, 440,0,523,659,  587,0,494,0, 392,0,494,587,  523,0,440,0, 349,0,440,523,  587,494,587,0, 659,0,784,0] };
+setInterval(() => {
+  if (!ac || !S.ton || ac.state !== 'running' || S.mode === 'kalt') return;
+  const d = 60 / MUSIK.bpm / 2;
+  if (MUSIK.naechste < ac.currentTime) MUSIK.naechste = ac.currentTime + .05;
+  const imSpiel = S.mode === 'spiel' || S.mode === 'haubis';
+  while (MUSIK.naechste < ac.currentTime + .2){
+    const i = MUSIK.schritt++ % 32, ab = MUSIK.naechste - ac.currentTime;
+    if (MUSIK.bass[i]) pieps(MUSIK.bass[i], ab, d * .9, .045, 0, 'triangle');
+    if (MUSIK.lead[i] && !imSpiel) pieps(MUSIK.lead[i], ab, d * .8, .014);
+    if (i % 4 === 2) pieps(7000, ab, .015, .006);
+    MUSIK.naechste += d;
+  }
+}, 50);
+
+/* ---- Figuren ---- */
+const HAUT = '#f2c79a';
+function figur(x, y, o){
+  x = Math.round(x); y = Math.round(y);
+  const hemd = o.hemd || WEISS, aerm = o.aermel || '#d32f2f', haar = o.haar || '#6b4a2b';
+  px(x - 6, y - 1, 12, 2, 'rgba(0,0,0,.28)');
+  if (o.ferse) y -= 1;
+  y -= o.hupf || 0;
+  const seite = o.blick === 'seite';
+  const lL = o.bein === 1 ? 2 : 0, lR = o.bein === 2 ? 2 : 0;
+  if (seite){
+    px(x - 2, y - 7, 3, 5, HAUT); px(x - 2, y - 2, 4, 2, SCHWARZ);
+  } else {
+    px(x - 4, y - 7, 3, 5 - lL, HAUT); px(x - 4, y - 2 - lL, 3, 2, SCHWARZ);
+    if (o.ferse){ px(x + 3, y - 10, 3, 2, HAUT); px(x + 5, y - 14, 3, 5, SCHWARZ); px(x + 9, y - 16, 1, 1, WEISS); px(x + 10, y - 12, 1, 1, WEISS); }
+    else { px(x + 1, y - 7, 3, 5 - lR, HAUT); px(x + 1, y - 2 - lR, 3, 2, SCHWARZ); }
+  }
+  const bw = seite ? 6 : 10, bx = x - bw / 2;
+  px(bx, y - 10, bw, 3, SCHWARZ);
+  px(bx, y - 18, bw, 8, hemd); px(bx, y - 18, bw, 2, aerm);
+  if (o.blick === 'vorn') px(x - 1, y - 14, 2, 2, o.hemd ? SCHWARZ : GELB);
+  if (o.blick === 'hinten') px(x - 3, y - 15, 6, 1, SCHWARZ);
+  if (seite){ px(x - 1, y - 17, 2, 3, aerm); px(x - 1, y - 14, 2, 3, HAUT); }
+  else if (o.arme === 'hoch'){
+    px(bx - 2, y - 23, 2, 6, aerm); px(bx + bw, y - 23, 2, 6, aerm);
+    px(bx - 2, y - 25, 2, 2, HAUT); px(bx + bw, y - 25, 2, 2, HAUT);
+  } else if (o.arme === 'breit'){
+    px(bx - 5, y - 18, 5, 2, aerm); px(bx + bw, y - 18, 5, 2, aerm);
+    px(bx - 7, y - 18, 2, 2, HAUT); px(bx + bw + 5, y - 18, 2, 2, HAUT);
+  } else {
+    px(bx - 2, y - 18 + (lL ? 1 : 0), 2, 3, aerm); px(bx - 2, y - 15 + (lL ? 1 : 0), 2, 3, HAUT);
+    px(bx + bw, y - 18 + (lR ? 1 : 0), 2, 3, aerm); px(bx + bw, y - 15 + (lR ? 1 : 0), 2, 3, HAUT);
+  }
+  const ky = y - 25 + (o.kopf || 0);
+  px(x - 4, ky, 8, 7, HAUT);
+  if (o.blick === 'hinten') px(x - 4, ky, 8, 6, haar);
+  else if (seite){ px(x - 4, ky, 8, 2, haar); px(x - 4, ky, 4, 6, haar); px(x + 2, ky + 3, 1, 1, SCHWARZ); }
+  else {
+    px(x - 4, ky, 8, 2, haar); px(x - 4, ky + 2, 1, 2, haar); px(x + 3, ky + 2, 1, 2, haar);
+    const ay = o.mund === 'traurig' ? 4 : 3;
+    px(x - 2, ky + ay, 1, 1, SCHWARZ); px(x + 1, ky + ay, 1, 1, SCHWARZ);
+    if (o.mund === 'froh'){ px(x - 2, ky + 5, 4, 1, SCHWARZ); }
+    else if (o.mund === 'traurig'){ px(x - 1, ky + 6, 2, 1, SCHWARZ); }
+    else px(x - 1, ky + 5, 2, 1, '#a0522d');
+  }
+  if (o.krone){
+    const cy = ky - 2 - (o.kroneY || 0);
+    px(x - 4, cy, 8, 2, GELB); px(x - 4, cy - 2, 2, 2, GELB); px(x - 1, cy - 3, 2, 3, GELB); px(x + 2, cy - 2, 2, 2, GELB);
+    px(x - 1, cy, 2, 1, '#d32f2f');
+  }
+}
+function gross(x, y, o, sc = 2){ g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(sc, sc); figur(0, 0, o); g.restore(); }
+function ball(x, y, klein){
+  x = Math.round(x); y = Math.round(y);
+  const rows = klein ? [3, 5, 5, 5, 3] : [3, 5, 7, 7, 7, 5, 3], h = rows.length >> 1;
+  px(x - h, y + h + 1, rows.length - 1, 1, 'rgba(0,0,0,.25)');
+  rows.forEach((w, i) => px(x - (w >> 1), y - h + i, w, 1, WEISS));
+  const f = Math.floor(x / 5) % 2;
+  px(x - 1 + f, y - 1, 2, 2, SCHWARZ); if (!klein){ px(x + (f ? -3 : 2), y + 1, 1, 1, SCHWARZ); px(x + (f ? 1 : -2), y - 3, 1, 1, SCHWARZ); }
+}
+function feld(){
+  for (let y = 0, i = 0; y < H; y += 40, i++) px(0, y, W, 40, i % 2 ? '#388e3c' : '#2e7d32');
+  px(0, 19, W, 21, '#1b1b1b');
+  [['RB ERBEN', GELB], ['BIER', WEISS], ['KNIE-DOC', GELB]].forEach((b, i) => { px(i * 60 + 1, 22, 58, 13, b[1]); text(b[0], i * 60 + 30, 25, 1, SCHWARZ, 'c'); });
+  px(4, TY, W - 8, 2, WEISS); px(4, TY, 1, H, 'rgba(255,255,255,.7)'); px(W - 5, TY, 1, H, 'rgba(255,255,255,.7)');
+  px(40, TY + 28, 100, 1, WEISS); px(40, TY, 1, 28, WEISS); px(139, TY, 1, 28, WEISS);
+  px(89, TY + 46, 2, 2, WEISS);
+}
+function tor(){
+  const l = Math.round(T.x - T.w / 2), w = Math.round(T.w), wack = S.t - S.netz < .4 ? Math.round(Math.sin(S.t * 60) * 2) : 0;
+  px(l, TY - 20, w, 20, '#1b5e20');
+  g.fillStyle = 'rgba(255,255,255,.4)';
+  for (let y = TY - 18; y < TY; y += 3) for (let x = l + 1 + ((y / 3) & 1); x < l + w; x += 3) g.fillRect(x + wack, y, 1, 1);
+  px(l - 2, TY - 22, 2, 24, WEISS); px(l + w, TY - 22, 2, 24, WEISS); px(l - 2, TY - 22, w + 4, 2, WEISS);
+}
+function logo(x, y, s){
+  if (!logoBild.complete || !logoBild.naturalWidth) return;
+  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, 7); g.clip();
+  g.drawImage(logoBild, x, y, s, s); g.restore();
+}
+function konfetti(x, y, n){
+  if (ruhig) return;
+  for (let i = 0; i < n; i++) S.teile.push({ x, y, vx: rnd(-70, 70), vy: rnd(-120, -20), c: wahl([GELB, WEISS, '#d32f2f']), l: rnd(.6, 1.3) });
+}
+function teilchen(dt){
+  S.teile = S.teile.filter(p => (p.l -= dt) > 0);
+  for (const p of S.teile){ p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; px(p.x, p.y, 2, 2, p.c); }
+}
+function kasten(kopf, zeilen, farbe){
+  const h = 28 + zeilen.length * 9 + 5, y = Math.round(H * .37 - h / 2);
+  px(6, y, W - 12, h, SCHWARZ); px(8, y + 2, W - 16, h - 4, farbe);
+  text(kopf, W / 2, y + 7, 2, SCHWARZ, 'c');
+  zeilen.forEach((z, i) => text(z, W / 2, y + 26 + i * 9, 1, SCHWARZ, 'c'));
+}
+function knopf(y, label, voll){
+  px(14, y, W - 28, 24, voll ? GELB : WEISS); px(14, y + 22, W - 28, 2, voll ? '#b89b00' : '#aaa');
+  text(label, W / 2, y + 5, 2, SCHWARZ, 'c');
+}
+const rang = (n, liste) => liste.find(r => n >= r[0]);
+
+/* ---- Spiel ---- */
+function starteSpiel(){
+  S.mode = 'spiel'; S.spiel = 'ferse'; S.tore = 0; S.leben = 3; S.serie = 0; S.msg = null; S.teile = []; S.rekord = false;
+  snd.start(); neuerVersuch();
+}
+function neuerVersuch(){
+  const s = S.tore;
+  T.w = Math.max(44, 76 - s * 2);
+  T.basis = s >= 3 ? rnd(T.w / 2 + 10, W - T.w / 2 - 10) : 90;
+  T.x = T.basis;
+  const dir = Math.random() < .5 ? 1 : -1, v = Math.min(85 + s * 4, 165) * rnd(.92, 1.12);
+  B = { x: dir > 0 ? -6 : W + 6, y: PY() - 9, v: v * dir, an: false, flug: null, nach: null, vx: 0, vy: 0, ph: rnd(0, 6), klein: false };
+  V = { ph: 'anlauf', t: 0, pt: 0, tap: false, kick: -9, rt: 0, res: null, jog: false, schritt: 0 };
+  Wg.y = START(); S.msg = null;
+}
+function tipp(){
+  if (S.mode !== 'spiel') return;
+  if (V.ph === 'ergebnis' && V.rt > .35 && V.r0 - V.rt > .45){ V.rt = .35; return; }
+  if (V.ph !== 'bereit' || V.tap || !B.an) return;
+  V.tap = true; V.kick = S.t;
+  const dx = B.x - PX;
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch(e){}
+  if (Math.abs(dx) <= REACH){
+    B.flug = { x0: B.x, y0: B.y, x1: PX + dx * M, y1: TY - 2, p: 0 };
+    V.ph = 'flug'; snd.kick();
+  } else { snd.kick(); fehler('luftloch'); }
+}
+function werte(){
+  const x1 = B.flug.x1, d = Math.abs(x1 - T.x), half = T.w / 2;
+  B.flug = null;
+  if (d > half + 2){ B.nach = 'weg'; fehler('daneben'); }
+  else if (d > half - 4){ B.nach = 'prall'; B.vx = (x1 < T.x ? -1 : 1) * 45; B.vy = 80; fehler('pfosten'); }
+  else if (K && Math.abs(x1 - K.x) < 9){ B.nach = 'prall'; B.vx = rnd(-35, 35); B.vy = 100; fehler('gehalten'); }
+  else treffer(d < 4);
+}
+function treffer(perfekt){
+  S.tore++; S.serie++;
+  B.y = TY - 9; B.klein = true; S.netz = S.t; S.blitz = .08;
+  let zeile = MEILENSTEIN[S.tore] || wahl(perfekt ? SPRUCH.perfekt : SPRUCH.tor);
+  let kopf = perfekt ? 'Traumtor!' : 'Tor!';
+  if (S.serie % 5 === 0 && S.leben < 3){ S.leben++; zeile = 'Serie x' + S.serie + ': ein Versuch zurück.'; snd.leben(); }
+  S.msg = { kopf, zeilen: umbruch(zeile, 26), tor: true };
+  V.ph = 'ergebnis'; V.res = 'tor'; V.rt = V.r0 = 1.6;
+  konfetti(B.x, TY - 6, 36); snd.tor();
+  if (navigator.vibrate) try { navigator.vibrate([20, 40, 60]); } catch(e){}
+}
+function fehler(typ){
+  S.leben--; S.serie = 0; S.beben = .25;
+  const kopf = { daneben: 'Daneben!', pfosten: 'Pfosten!', gehalten: 'Gehalten!', luftloch: 'Luftloch!', verschlafen: 'Verschlafen!' }[typ];
+  S.msg = { kopf, zeilen: umbruch(wahl(SPRUCH[typ]), 26), tor: false };
+  V.ph = 'ergebnis'; V.res = 'fehler'; V.rt = V.r0 = 2.1;
+  if (typ === 'pfosten') snd.pfosten(); else if (typ === 'gehalten') snd.gehalten(); else snd.fehler();
+  if (navigator.vibrate) try { navigator.vibrate(70); } catch(e){}
+}
+function ende(){
+  const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : Hb.zusagen;
+  S.punkte = n; S.mode = 'over'; S.overT = S.t; S.rekord = false;
+  if (n > S.best[S.spiel]){ S.best[S.spiel] = n; S.rekord = true; schreib(I.key, String(n)); }
+  snd.aus(); dreh();
+}
+function updateSpiel(dt){
+  V.t += dt;
+  const s = S.tore;
+  if (s >= 14 && V.ph !== 'ergebnis') T.x = clamp(T.basis + 16 * Math.sin(V.t * 1.5), T.w / 2 + 6, W - T.w / 2 - 6);
+  K = s >= 6 ? { x: T.x + Math.sin(S.t * (2.6 + Math.min(s - 6, 12) * .12)) * (T.w / 2 - 9) } : null;
+  if (V.ph === 'anlauf'){
+    Wg.y = lerp(START(), PY(), Math.min(1, V.t / RUN));
+    if (V.t - V.schritt > .12){ V.schritt = V.t; snd.schritt(); }
+    if (V.t >= RUN){ V.ph = 'dreh'; V.pt = V.t; }
+  } else if (V.ph === 'dreh' && V.t - V.pt >= .2) V.ph = 'bereit';
+  if (!B.an && V.t >= .35) B.an = true;
+  if (B.flug){
+    const F = B.flug; F.p += dt / .42;
+    const p = Math.min(1, F.p);
+    B.x = lerp(F.x0, F.x1, p); B.y = lerp(F.y0, F.y1, p); B.klein = p > .6;
+    if (F.p >= 1) werte();
+  } else if (B.nach === 'weg'){ B.y -= 170 * dt; }
+  else if (B.nach === 'prall'){ B.x += B.vx * dt; B.y += B.vy * dt; B.vy *= .97; B.klein = false; }
+  else if (B.an && !(V.res === 'tor')){
+    const f = s >= 10 ? 1 + .35 * Math.sin(V.t * 6 + B.ph) : 1;
+    B.x += B.v * f * dt;
+    if (V.ph !== 'ergebnis' && !V.tap && ((B.v > 0 && B.x > PX + REACH + 8) || (B.v < 0 && B.x < PX - REACH - 8))) fehler('verschlafen');
+  }
+  if (V.ph === 'ergebnis'){
+    V.rt -= dt;
+    if (V.rt < .35 && S.leben > 0){ V.jog = true; Wg.y = lerp(START(), PY(), clamp(V.rt / .35, 0, 1)); }
+    if (V.rt <= 0){ if (S.leben > 0) neuerVersuch(); else ende(); }
+  }
+}
+function zeichneSpiel(){
+  feld(); tor();
+  if (K) figur(K.x, TY + 3, { blick: 'vorn', hemd: GELB, aermel: GELB, haar: SCHWARZ, arme: 'breit' });
+  const lauf = 1 + Math.floor(S.t * 12) % 2;
+  let o = { blick: 'vorn', bein: 0 };
+  if (V.ph === 'anlauf') o = { blick: 'hinten', bein: lauf };
+  else if (V.ph === 'dreh') o = { blick: V.t - V.pt < .1 ? 'seite' : 'vorn', bein: 0 };
+  if (S.t - V.kick < .22) o = { blick: 'vorn', ferse: true };
+  else if (V.ph === 'flug') o = { blick: 'hinten', bein: 0 };
+  else if (V.ph === 'ergebnis'){
+    if (V.jog) o = { blick: 'vorn', bein: lauf };
+    else if (V.res === 'tor') o = { blick: 'vorn', arme: 'hoch', mund: 'froh', hupf: Math.floor(S.t * 8) % 2 * 2 };
+    else o = { blick: 'vorn', kopf: 1, mund: 'traurig' };
+  }
+  const hilfe = S.tore < 3 && V.ph === 'bereit' && !V.tap;
+  if (hilfe){
+    px(PX - REACH, PY() - 15, 1, 12, GELB); px(PX + REACH, PY() - 15, 1, 12, GELB);
+    const dx = B.x - PX;
+    if (B.an && Math.abs(dx) <= REACH){
+      const x1 = PX + dx * M, n = 14;
+      for (let i = 1; i <= n; i++) px(lerp(B.x, x1, i / n), lerp(B.y, TY, i / n), 1, 1, GELB);
+      px(x1 - 1, TY - 2, 3, 3, GELB);
+    }
+  }
+  const zeigBall = B.an && B.y > -10 && B.x > -10 && B.x < W + 10;
+  if (zeigBall && B.y <= Wg.y - 3) ball(B.x, B.y, B.klein);
+  gross(PX, Wg.y, o);
+  if (zeigBall && B.y > Wg.y - 3) ball(B.x, B.y, B.klein);
+}
+function hud(){
+  px(0, 0, W, 18, SCHWARZ); px(0, 18, W, 1, GELB);
+  text('Tore', 4, 6, 1, WEISS); text(pad3(S.tore), 32, 2, 2, GELB);
+  for (let i = 0; i < 3; i++) px(W - 12 - i * 11, 5, 8, 8, i < S.leben ? GELB : '#444');
+  if (S.serie >= 2) text('Serie x' + S.serie, W - 4, 23, 1, GELB, 'r');
+}
+
+/* ---- Intro und Titel ---- */
+const WY = () => Math.round(H * .66);
+function titel(y1, y2){
+  const a = 'FERSEN', b = 'KÖNIG', hell = Math.floor(S.t * 10) % 22;
+  text(a, W / 2 + 2, y1 + 2, 4, SCHWARZ, 'c'); text(b, W / 2 + 2, y2 + 2, 4, SCHWARZ, 'c');
+  let x = W / 2 - tw(a, 4) / 2;
+  [...a].forEach((ch, i) => { text(ch, x, y1, 4, hell === i ? WEISS : GELB); x += 24; });
+  x = W / 2 - tw(b, 4) / 2;
+  [...b].forEach((ch, i) => { text(ch, x, y2, 4, hell === i + 6 ? WEISS : GELB); x += 24; });
+}
+const fall = p => { p = clamp(p, 0, 1); return p < .7 ? (p / .7) * (p / .7) : 1 - Math.sin((p - .7) / .3 * Math.PI) * .12; };
+const INTRO = [
+  [1.5, () => pieps(131, 0, .2, .05, 262)],
+  [1.62, () => snd.schritt()], [1.76, () => snd.schritt()], [1.9, () => snd.schritt()], [2.04, () => snd.schritt()], [2.18, () => snd.schritt()], [2.32, () => snd.schritt()],
+  [2.7, () => snd.kick()],
+  [3.0, () => { snd.knall(); S.beben = .35; S.blitz = .1; konfetti(W / 2, 60, 50); }],
+  [3.8, () => snd.krone()],
+];
+function zeichneIntro(){
+  const t = S.it;
+  if (S.introTeil === 'logo' && t >= 1.5){ insMenue(); zeichneMenue(); return; }
+  if (S.introTeil === 'spiel') while (S.introEv < INTRO.length && t >= INTRO[S.introEv][0]) INTRO[S.introEv++][1]();
+  if (t < 1.5){
+    px(0, 0, W, H, '#000');
+    g.globalAlpha = Math.min(1, Math.floor(t / .5 * 4) / 4); logo(W / 2 - 28, H * .28, 56); g.globalAlpha = 1;
+    const s1 = 'RAUSCHEBARTS ERBEN', n = Math.floor(Math.max(0, t - .35) * 34);
+    text(s1.slice(0, n), W / 2 - tw(s1) / 2, H * .28 + 68, 1, WEISS);
+    if (t > 1.0) text('präsentiert', W / 2, H * .28 + 82, 1, GELB, 'c');
+    return;
+  }
+  const u = t - 1.5, wy = WY();
+  feld();
+  // Ball
+  if (u >= .3 && u < 1.2) ball(lerp(-10, W / 2 + 6, (u - .3) / .9), wy - 12, false);
+  else if (u >= 1.2 && u < 1.5){ const p = (u - 1.2) / .3; ball(lerp(W / 2 + 6, W / 2, p), lerp(wy - 12, 70, p), p > .5); }
+  // Titel fällt
+  if (u >= 1.5){
+    const y1 = lerp(-40, 34, fall((u - 1.5) / .4)), y2 = lerp(-40, 66, fall((u - 1.62) / .4));
+    titel(y1, y2);
+  }
+  // Wegi
+  const lauf = 1 + Math.floor(t * 12) % 2;
+  if (u < .9) gross(W / 2, lerp(H + 50, wy, clamp((u - .1) / .8, 0, 1)), { blick: 'hinten', bein: lauf });
+  else if (u < 1.2) gross(W / 2, wy, { blick: u < 1.03 ? 'seite' : 'vorn' });
+  else if (u < 1.45) gross(W / 2, wy, { blick: 'vorn', ferse: true });
+  else if (u < 2.3) gross(W / 2, wy, { blick: 'vorn', mund: 'froh', krone: u >= 1.9, kroneY: u >= 1.9 ? Math.round(lerp(40, 0, fall((u - 1.9) / .4))) : 0 });
+  else gross(W / 2, wy, { blick: 'vorn', mund: 'froh', krone: true, arme: 'hoch', hupf: Math.floor(t * 8) % 2 });
+  // Jalousie
+  if (u < .25) for (let i = 0; i < 10; i++) px(0, i * H / 10, W, Math.ceil(H / 10 * (1 - u / .25)), '#000');
+  if (u >= 2.7){ S.mode = 'titel'; }
+}
+const KARTE_H = 36;
+let KARTE_Y = 98, KARTE_AB = 41;
+function insMenue(){
+  S.mode = 'menue'; S.mt = S.t; S.teile = []; S.beben = .3; S.blitz = .08;
+  snd.knall(); konfetti(W / 2, 60, 50);
+}
+function zeichneMenue(){
+  KARTE_AB = 41 + Math.round((H - 300) * .1); KARTE_Y = 98 + Math.round((H - 300) * .2);
+  px(0, 0, W, H, '#000');
+  g.fillStyle = '#242424';
+  const versatz = Math.floor(S.t * 12) % 12;
+  for (let y = -12 + versatz; y < H; y += 12) for (let x = ((y - versatz) / 12 & 1) * 6; x < W; x += 12) g.fillRect(x, y, 1, 1);
+  logo(W / 2 - 18, 8, 36);
+  const u = S.t - S.mt, ty = lerp(-30, 52, fall(u / .45));
+  const name = 'RB ARCADE', hell = Math.floor(S.t * 10) % 24;
+  text(name, W / 2 + 2, ty + 2, 3, '#5a4d00', 'c');
+  let x = W / 2 - tw(name, 3) / 2;
+  [...name].forEach((ch, i) => { text(ch, x, ty, 3, hell === i ? WEISS : GELB); x += 18; });
+  text('Rauschebarts Erben seit 2011', W / 2, 82, 1, WEISS, 'c');
+  SPIELE.forEach((sp, i) => {
+    const y = KARTE_Y + i * KARTE_AB, rein = clamp((u - .3 - i * .12) / .25, 0, 1), kx = Math.round(lerp(W, 6, 1 - (1 - rein) * (1 - rein)));
+    px(kx, y, W - 12, KARTE_H, sp.bereit ? GELB : '#555'); px(kx + 2, y + 2, W - 16, KARTE_H - 4, SCHWARZ);
+    figur(kx + 18, y + 32, Object.assign({ hupf: sp.bereit ? Math.floor(S.t * 5) % 2 : 0 }, sp.figur));
+    if (sp.id === 'ferse') ball(kx + 31, y + 28, true);
+    if (sp.id === 'haubis'){ px(kx + 27, y + 16, 6, 10, SCHWARZ); px(kx + 28, y + 17, 4, 6, GELB); }
+    if (sp.id === 'knie'){ px(kx + 19, y + 26, 3, 2, WEISS); }
+    text(sp.name, kx + 38, y + 7, 1, sp.bereit ? GELB : '#bdbdbd');
+    text(sp.zeile(), kx + 38, y + 20, 1, sp.bereit ? WEISS : '#8a8a8a');
+    if (sp.bereit && Math.floor(S.t * 2.5) % 2) text('>', kx + W - 22, y + 14, 1, GELB);
+    if (!sp.bereit) px(kx + 2, y + 2, 34, KARTE_H - 4, 'rgba(17,17,17,.55)');
+  });
+  if (S.t - S.hinweis < 1.8) text('Kommt bald. Wie das Training.', W / 2, KARTE_Y + SPIELE.length * KARTE_AB, 1, GELB, 'c');
+  text(S.ton ? 'Ton an' : 'Ton aus', W - 4, 6, 1, S.ton ? WEISS : '#9a9a9a', 'r');
+  px(0, H - 13, W, 13, SCHWARZ); px(0, H - 14, W, 1, GELB);
+  const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
+  text(LAUFTEXT, -off, H - 10, 1, GELB); text(LAUFTEXT, lw - off, H - 10, 1, GELB);
+}
+function menueDruck(p){
+  if (p && p.x > W - 60 && p.y < 20){ S.ton = !S.ton; schreib('fersenkoenig-ton', S.ton ? '1' : '0'); if (S.ton) snd.start(); return; }
+  let i = p ? Math.floor((p.y - KARTE_Y) / KARTE_AB) : 0;
+  if (p && (p.y < KARTE_Y || (p.y - KARTE_Y) % KARTE_AB > KARTE_H)) i = -1;
+  const sp = SPIELE[i];
+  if (!sp) return;
+  if (sp.bereit){ snd.start(); sp.start(); }
+  else { S.hinweis = S.t; S.beben = .2; snd.fehler(); }
+}
+function zeichneTitel(){
+  feld();
+  text('< Menü', 4, 6, 1, WEISS);
+  if (!ruhig && Math.random() < .25) S.teile.push({ x: rnd(0, W), y: -4, vx: rnd(-8, 8), vy: rnd(10, 40), c: wahl([GELB, WEISS, '#d32f2f']), l: 3 });
+  titel(34, 66);
+  text('Tippen, wenn der Ball', W / 2, 104, 1, WEISS, 'c');
+  text('an der Ferse ist', W / 2, 114, 1, WEISS, 'c');
+  gross(W / 2, WY(), { blick: 'vorn', mund: 'froh', krone: true, arme: 'hoch', hupf: Math.floor(S.t * 6) % 2 });
+  const by = WY() + 14;
+  text('Bestwert     ' + pad3(S.best.ferse), W / 2, by, 1, GELB, 'c');
+  text('Wegi (echt)  000', W / 2, by + 11, 1, WEISS, 'c');
+  if (Math.floor(S.t * 2.5) % 2){ px(22, by + 27, W - 44, 15, SCHWARZ); text('Tippen = Anpfiff', W / 2, by + 31, 1, GELB, 'c'); }
+  text(S.ton ? 'Ton an' : 'Ton aus', W - 4, 6, 1, S.ton ? WEISS : '#9a9a9a', 'r');
+  px(0, H - 13, W, 13, SCHWARZ);
+  const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
+  text(LAUFTEXT, -off, H - 10, 1, GELB); text(LAUFTEXT, lw - off, H - 10, 1, GELB);
+}
+function zeichneKalt(){
+  px(0, 0, W, H, '#000');
+  logo(W / 2 - 34, H * .26, 68);
+  if (Math.floor(S.t * 2.5) % 2) text('Tippen zum Start', W / 2, H * .26 + 90, 1, GELB, 'c');
+  text('Mit Ton am lustigsten', W / 2, H - 30, 1, '#9a9a9a', 'c');
+}
+/* ---- Ausreden-Automat ---- */
+const Au = { t0: -9, ziel: [0, 0, 0], tick: 0, fest: 0 };
+function dreh(){ Au.t0 = S.t; Au.ziel = AUSREDE.map(a => Math.floor(Math.random() * a.length)); Au.fest = 0; }
+const ausredeText = () => AUSREDE.map((a, i) => a[Au.ziel[i]]).join(' ') + '.';
+const AU_Y = 143;
+function automat(){
+  const y = AU_Y, u = S.t - Au.t0;
+  px(6, y, W - 12, 56, GELB); px(8, y + 2, W - 16, 52, SCHWARZ);
+  text('Ausrede (tippen = neu)', W / 2, y + 5, 1, GELB, 'c');
+  let fest = 0;
+  AUSREDE.forEach((a, i) => {
+    const laeuft = u < .5 + i * .4;
+    if (!laeuft) fest++;
+    px(12, y + 15 + i * 13, W - 24, 11, laeuft ? '#cfcfcf' : WEISS);
+    text(laeuft ? a[Math.floor(S.t * 16 + i * 5) % a.length] : a[Au.ziel[i]], W / 2, y + 17 + i * 13, 1, SCHWARZ, 'c');
+  });
+  if (fest < 3 && S.t - Au.tick > .07){ Au.tick = S.t; snd.walze(); }
+  if (fest > Au.fest){ Au.fest = fest; snd.halt(); }
+}
+
+/* ---- Abpfiff für alle Spiele ---- */
+const INFO = {
+  ferse: { key: 'fersenkoenig-best', titel: 'Abpfiff', raenge: RAENGE, neu: () => starteSpiel(),
+    szene: () => { zeichneSpiel(); hud(); },
+    wort: n => n === 1 ? 'Tor mit der Ferse' : 'Tore mit der Ferse',
+    teil: n => `Fersenkönig: ${n} ${n === 1 ? 'Tor' : 'Tore'} mit der Ferse, Wegi hat 0` },
+  haubis: { key: 'rbarcade-haubis-best', titel: 'Abfahrt', raenge: RAENGE_HAUBIS, neu: () => starteHaubis(),
+    szene: () => zeichneHaubis(),
+    wort: n => n === 1 ? 'Zusage am Telefon' : 'Zusagen am Telefon',
+    teil: n => `Haubis-Hotline: ${n} ${n === 1 ? 'Zusage' : 'Zusagen'} am Telefon` },
+};
+function zeichneOver(){
+  const I = INFO[S.spiel], n = S.punkte;
+  I.szene();
+  px(0, 0, W, H, 'rgba(0,0,0,.93)');
+  if (S.rekord){ if (Math.floor(S.t * 4) % 2) text('Neuer Bestwert!', W / 2, 8, 1, GELB, 'c'); }
+  else text('Bestwert ' + pad3(S.best[S.spiel]), W / 2, 8, 1, '#bdbdbd', 'c');
+  text(I.titel, W / 2, 22, 3, GELB, 'c');
+  text(String(n), W / 2, 50, 5, WEISS, 'c');
+  text(I.wort(n), W / 2, 90, 1, WEISS, 'c');
+  const r = rang(n, I.raenge);
+  px(8, 102, W - 16, 15, GELB); text(r[1], W / 2, 106, 1, SCHWARZ, 'c');
+  umbruch(r[2], 27).slice(0, 2).forEach((l, i) => text(l, W / 2, 121 + i * 9, 1, WEISS, 'c'));
+  automat();
+  knopf(H - 84, 'Nochmal', true);
+  knopf(H - 54, S.t - S.kopiert < 2 ? 'Kopiert' : 'Teilen', false);
+  text('< Menü', W / 2, H - 18, 1, WEISS, 'c');
+}
+function teilen(){
+  const I = INFO[S.spiel], r = rang(S.punkte, I.raenge);
+  const txt = `${I.teil(S.punkte)} (${r[1]}). Ausrede: ${ausredeText()} Schaffst du mehr? ${location.href.split('#')[0].split('?')[0]}`;
+  if (navigator.share) navigator.share({ text: txt }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { S.kopiert = S.t; }).catch(() => {});
+}
+
+/* ---- Haubis-Hotline ---- */
+let Hb = null;
+const misch = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const HAARE = ['#6b4a2b', '#2b2b2b', '#c9a227', '#8d5524', '#9e9e9e'], HEMDEN = ['#1565c0', '#d32f2f', '#2e7d32', '#f57c00', '#6a1b9a', '#00838f'];
+function aussehen(name){
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const hemd = HEMDEN[(h >> 3) % HEMDEN.length];
+  return { haar: HAARE[h % HAARE.length], hemd, aermel: hemd };
+}
+const TEL_Y = 34, knopfY = i => TEL_Y + 104 + i * 26;
+function starteHaubis(){
+  S.mode = 'haubis'; S.spiel = 'haubis'; S.teile = []; S.rekord = false;
+  Hb = { zeit: 45, zusagen: 0, deck: [], akt: null, ph: '', pt: 0, warte: 0, opts: [], ok: false, antwort: '', kopf: '', komplett: false, dauer: 1, tick: 99, deckNot: [], anrufe: 0, strafe: false };
+  snd.start(); naechsterAnruf();
+}
+function naechsterAnruf(){
+  Hb.anrufe++;
+  let c;
+  if (Math.random() < Math.min(.6, (Hb.anrufe - 3) * .09)){
+    if (!Hb.deckNot.length) Hb.deckNot = misch(NOTFALL.slice());
+    c = Object.assign({ not: true }, Hb.deckNot.pop());
+  } else {
+    if (!Hb.deck.length) Hb.deck = misch(ANRUFER.slice());
+    c = Hb.deck.pop();
+  }
+  let a = null;
+  if (c.a){ const haeufig = c.a.filter(x => !x[2]); a = Math.random() < .2 ? wahl(c.a) : wahl(haeufig.length ? haeufig : c.a); }
+  Hb.akt = { c, text: a ? a[0] : (c.text || '') };
+  Hb.ph = 'klingelt'; Hb.pt = S.t; Hb.warte = .55 + (c.warte || 0);
+  if (c.kevin) Hb.opts = [['Wer?', 1], ['Welcher Kevin?', 1], ['Kennen wir uns?', 1]];
+  else if (a){
+    const falsch = misch(Object.keys(ARG).filter(k => k !== a[1])).slice(0, Hb.zusagen >= 6 ? 3 : 2);
+    Hb.opts = misch([[ARG[a[1]], 1, a[1]]].concat(falsch.map(k => [ARG[k], 0, k])));
+  } else Hb.opts = [];
+  snd.klingel();
+}
+function haubisErgebnis(ok, antwort, plus, kopf, ohneStrafe){
+  Hb.ph = 'ergebnis'; Hb.ok = ok; Hb.antwort = antwort; Hb.kopf = kopf; Hb.pt = S.t; Hb.dauer = ok ? 1.1 : 1.3; Hb.strafe = !ok && !ohneStrafe;
+  if (!ok && ohneStrafe){ snd.gehalten(); return; }
+  if (ok){
+    Hb.zusagen += plus; snd.tor(); konfetti(W / 2, TEL_Y + 60, 24);
+    if (Hb.zusagen >= 6 && !Hb.komplett){ Hb.komplett = true; Hb.kopf = 'Komplett!'; S.blitz = .08; }
+    if (navigator.vibrate) try { navigator.vibrate(20); } catch(e){}
+  } else {
+    Hb.zeit -= 3; S.beben = .25; snd.fehler();
+    if (navigator.vibrate) try { navigator.vibrate(70); } catch(e){}
+  }
+}
+function haubisWahl(i){
+  if (!Hb || Hb.ph !== 'frage') return;
+  const o = Hb.opts[i]; if (!o) return;
+  if (o[1]) haubisErgebnis(true, Hb.akt.c.kevin ? 'Kevin kommt. Keiner weiss, wer das ist.' : OK_ANTWORT[o[2]], 1, 'Zusage!');
+  else haubisErgebnis(false, wahl(NEIN), 0, 'Aufgelegt!');
+}
+function haubisTipp(p){
+  if (Hb.ph === 'ergebnis'){ if (S.t - Hb.pt > .35) Hb.pt = -9; return; }
+  if (Hb.ph !== 'frage' || !p) return;
+  for (let i = 0; i < Hb.opts.length; i++){
+    const y = knopfY(i);
+    if (p.x >= 18 && p.x <= W - 18 && p.y >= y - 1 && p.y < y + 25){ haubisWahl(i); return; }
+  }
+}
+function updateHaubis(dt){
+  Hb.zeit -= dt;
+  if (Hb.zeit <= 0){ Hb.zeit = 0; ende(); return; }
+  const sek = Math.ceil(Hb.zeit);
+  if (sek <= 5 && sek < Hb.tick){ Hb.tick = sek; pieps(990, 0, .05, .04); }
+  if (Hb.ph === 'klingelt' && S.t - Hb.pt >= Hb.warte){
+    const c = Hb.akt.c;
+    if (c.joker) haubisErgebnis(true, c.joker, c.doppelt ? 2 : 1, c.doppelt ? 'Doppelt!' : 'Joker!');
+    else if (c.niete) haubisErgebnis(false, c.niete, 0, 'Besetzt!', true);
+    else Hb.ph = 'frage';
+  } else if (Hb.ph === 'ergebnis' && S.t - Hb.pt >= Hb.dauer) naechsterAnruf();
+}
+function tisch(){
+  px(0, 0, W, H, '#7a4a21');
+  g.fillStyle = '#6a3f1b'; for (let y = 50; y < H; y += 44) g.fillRect(0, y, W, 2);
+  px(4, H - 16, 36, 3, '#e0e0e0'); px(8, H - 36, 26, 20, WEISS); px(11, H - 33, 20, 5, '#4e2a0c'); px(34, H - 31, 5, 9, WEISS);
+  px(W - 36, H - 30, 28, 14, '#d9a55b'); px(W - 32, H - 34, 20, 4, '#d9a55b'); px(W - 23, H - 32, 2, 12, '#b07f3c');
+}
+function zeichneHaubis(){
+  tisch();
+  figur(W / 2, H - 13, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: '#3b3b3b' });
+  text('Schüdi (Dienst)', W / 2, H - 9, 1, WEISS, 'c');
+  px(0, 0, W, 18, SCHWARZ); px(0, 18, W, 1, GELB);
+  text('Zusagen', 4, 6, 1, WEISS); text(pad3(Hb.zusagen), 50, 2, 2, GELB);
+  const sek = Math.ceil(Hb.zeit);
+  text('0:' + String(sek).padStart(2, '0'), W - 4, 2, 2, sek <= 10 && Math.floor(S.t * 4) % 2 ? '#ff5252' : WEISS, 'r');
+  for (let i = 0; i < 6; i++) px(W / 2 - 41 + i * 12, 22, 9, 8, i < Hb.zusagen ? GELB : '#3b2410');
+  if (Hb.zusagen > 6) text('+' + (Hb.zusagen - 6), W / 2 + 34, 23, 1, GELB);
+  px(12, TEL_Y, W - 24, 216, SCHWARZ); px(15, TEL_Y + 3, W - 30, 210, '#1f1f1f');
+  const c = Hb.akt.c, froh = Hb.ph === 'ergebnis' && Hb.ok;
+  text(c.not ? 'Notfall-Kontakt' : 'Anruf bei', W / 2, TEL_Y + 7, 1, c.not ? '#ff8a80' : '#bdbdbd', 'c');
+  const nm = c.kevin ? 'Kevin (?)' : c.n, ns = tw(nm, 2) <= W - 40 ? 2 : 1;
+  text(nm, W / 2, TEL_Y + (ns === 2 ? 18 : 22), ns, GELB, 'c');
+  gross(36, TEL_Y + 94, Object.assign({ blick: 'vorn', mund: froh ? 'froh' : (Hb.ph === 'ergebnis' ? 'traurig' : ''), arme: froh ? 'hoch' : '' }, aussehen(c.n)));
+  let bt;
+  if (Hb.ph === 'klingelt') bt = S.t - Hb.pt > .55 ? '...' : 'Tuut' + '.'.repeat(1 + Math.floor(S.t * 6) % 3);
+  else bt = Hb.ph === 'frage' ? Hb.akt.text : Hb.antwort;
+  px(58, TEL_Y + 40, W - 78, 54, WEISS); px(54, TEL_Y + 58, 4, 6, WEISS);
+  umbruch(bt, 16).slice(0, 5).forEach((l, i) => text(l, 62, TEL_Y + 45 + i * 9, 1, SCHWARZ));
+  if (Hb.ph === 'frage') Hb.opts.forEach((o, i) => {
+    const y = knopfY(i);
+    px(20, y, W - 40, 23, GELB); px(20, y + 21, W - 40, 2, '#b89b00'); text(o[0], W / 2, y + 7, 1, SCHWARZ, 'c');
+  });
+  else if (Hb.ph === 'ergebnis'){
+    const y = knopfY(0) + 12;
+    px(20, y, W - 40, 34, Hb.ok ? (Math.floor(S.t * 10) % 2 ? WEISS : GELB) : '#d32f2f');
+    text(Hb.kopf, W / 2, y + 10, 2, Hb.ok ? SCHWARZ : WEISS, 'c');
+    if (Hb.strafe) text('-3 Sekunden', W / 2, y + 42, 1, '#ff8a80', 'c');
+  }
+}
+function zeichneHaubisTitel(){
+  tisch();
+  text('< Menü', 4, 6, 1, WEISS);
+  text('Haubis-', W / 2 + 2, 30, 3, SCHWARZ, 'c'); text('Hotline', W / 2 + 2, 56, 3, SCHWARZ, 'c');
+  text('Haubis-', W / 2, 28, 3, GELB, 'c'); text('Hotline', W / 2, 54, 3, GELB, 'c');
+  ['Ybbs, 07:14 Uhr.', 'Sechs haben abgesagt.', 'Ruf alle durch!', '', 'Tippe das Argument, das', 'zur Ausrede passt.', 'Falsch kostet 3 Sekunden.']
+    .forEach((l, i) => text(l, W / 2, 92 + i * 11, 1, i < 3 ? WEISS : '#ffe9a8', 'c'));
+  text('Bestwert ' + pad3(S.best.haubis), W / 2, 182, 1, GELB, 'c');
+  if (Math.floor(S.t * 2.5) % 2){ px(22, 198, W - 44, 15, SCHWARZ); text('Tippen = Anrufen', W / 2, 202, 1, GELB, 'c'); }
+}
+
+/* ---- Schleife ---- */
+let zuletzt = 0;
+function bild(ts){
+  const dt = Math.min(.05, (ts - zuletzt) / 1000 || 0); zuletzt = ts;
+  S.t += dt;
+  g.save();
+  if (S.beben > 0 && !ruhig){ S.beben -= dt; g.translate(Math.round(rnd(-2, 2)), Math.round(rnd(-2, 2))); }
+  if (S.mode === 'kalt') zeichneKalt();
+  else if (S.mode === 'intro'){ S.it += dt; zeichneIntro(); teilchen(dt); }
+  else if (S.mode === 'menue'){ zeichneMenue(); teilchen(dt); }
+  else if (S.mode === 'titel'){ zeichneTitel(); teilchen(dt); }
+  else if (S.mode === 'spiel'){
+    updateSpiel(dt);
+    if (S.mode === 'spiel'){
+      zeichneSpiel(); teilchen(dt); hud();
+      if (S.msg && V.ph === 'ergebnis' && !V.jog) kasten(S.msg.kopf, S.msg.zeilen, S.msg.tor && Math.floor(S.t * 10) % 2 ? WEISS : (S.msg.tor ? GELB : WEISS));
+    } else zeichneOver();
+  }
+  else if (S.mode === 'haubisTitel') zeichneHaubisTitel();
+  else if (S.mode === 'haubis'){ updateHaubis(dt); if (S.mode === 'haubis'){ zeichneHaubis(); teilchen(dt); } else zeichneOver(); }
+  else if (S.mode === 'over'){ zeichneOver(); teilchen(dt); }
+  if (S.blitz > 0){ S.blitz -= dt; if (!ruhig) px(-4, -4, W + 8, H + 8, 'rgba(255,255,255,.75)'); }
+  g.restore();
+  requestAnimationFrame(bild);
+}
+requestAnimationFrame(bild);
+
+/* ---- Eingabe ---- */
+function ort(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+function druck(p){
+  audio();
+  if (S.mode === 'kalt'){ S.mode = 'intro'; S.introTeil = 'logo'; S.it = 0; S.introEv = 0; [262, 330, 392].forEach((f, i) => pieps(f, .35 + i * .12, .1)); }
+  else if (S.mode === 'intro'){ if (S.introTeil === 'logo') insMenue(); else { S.mode = 'titel'; S.teile = []; } }
+  else if (S.mode === 'menue'){ if (S.t - S.mt > .5) menueDruck(p); }
+  else if (S.mode === 'titel'){
+    if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
+    else if (p && p.x > W - 60 && p.y < 20){ S.ton = !S.ton; schreib('fersenkoenig-ton', S.ton ? '1' : '0'); if (S.ton) snd.start(); }
+    else starteSpiel();
+  }
+  else if (S.mode === 'haubisTitel'){
+    if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
+    else starteHaubis();
+  }
+  else if (S.mode === 'over' && S.t - S.overT > .6){
+    if (!p || (p.y >= H - 88 && p.y < H - 58)) INFO[S.spiel].neu();
+    else if (p.y >= AU_Y && p.y < AU_Y + 58) dreh();
+    else if (p.y >= H - 58 && p.y < H - 28) teilen();
+    else if (p.y >= H - 28){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
+  }
+}
+cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ audio(); haubisTipp(ort(e)); } });
+cv.addEventListener('click', e => { if (S.mode !== 'spiel' && S.mode !== 'haubis') druck(ort(e)); });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (S.mode === 'haubis' && e.key >= '1' && e.key <= '4'){ audio(); haubisWahl(+e.key - 1); return; }
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  e.preventDefault(); if (e.repeat) return;
+  if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ haubisTipp(null); } else druck(null);
+});
+document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); });
+</script>
+</body>
+</html>
