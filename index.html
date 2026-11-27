@@ -13,11 +13,13 @@
 html,body{height:100%;background:#111;overflow:hidden;overscroll-behavior:none}
 body{display:flex;align-items:center;justify-content:center;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#rahmen{position:relative;line-height:0}
+#wappen{position:absolute;border-radius:50%;pointer-events:none;display:none}
 canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;outline:none;cursor:pointer}
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="Fersenkönig. Tippen oder Leertaste drücken, wenn der Ball an der Ferse ist."></canvas>
+<div id="rahmen"><canvas id="c" tabindex="0" aria-label="RB Arcade. Tippen oder Leertaste zum Spielen."></canvas><img id="wappen" src="logo.jpg" alt=""></div>
 <script>
 /* =====================================================================
    FERSENKÖNIG – Sprüche zum Anpassen
@@ -128,6 +130,23 @@ const ANRUFER = [
   { n: 'Kevin', kevin: true, text: 'Servas, da ist der Kevin!' },
   { n: 'Tobi', joker: 'Bin schon unterwegs.', doppelt: true },
 ];
+/* Allgemeine Ausreden: die bekommt jeder Anrufer in etwa drei von vier Fällen.
+   Die persönlichen Zeilen oben kommen nur manchmal. Einiges stammt vom Instagram-Feed. */
+const ALLGEMEIN = [
+  ['Bin noch müde.', 'LAUF'], ['Hab Muskelkater vom Zuschauen.', 'LAUF'], ['Ich bin heuer schon einmal gelaufen.', 'LAUF'],
+  ['Mir tut alles weh. Vorsorglich.', 'LAUF'], ['Der Friseur vom Le Figaro hat mich erwischt.', 'LAUF'],
+  ['Hab kein Auto da.', 'ABHOL'], ['Ich find den Platz nie.', 'ABHOL'], ['Mein BMW springt nicht an. #bmw', 'ABHOL'],
+  ['Bin grad in Thailand. #thailand', 'ABHOL'], ['Home is where your home is.', 'ABHOL'],
+  ['Hab um zehn einen Termin.', 'KURZ'], ['Ich hab ein Shooting. #model', 'KURZ'], ['Muss den Onlineshop betreuen.', 'KURZ'],
+  ['Bin noch beim Christmas Get-Together.', 'KURZ'], ['Ich bin grad beim Makeup. #makeup', 'KURZ'], ['Ich dreh gerade ein Musikvideo.', 'KURZ'],
+  ['Was hab ich davon?', 'BIER'], ['Ich hab keine Lust.', 'BIER'], ['Ich arbeite gerade an meiner Aura.', 'BIER'],
+  ['Ist das wieder so fad wie letztes Jahr?', 'BIER'], ['Ich trink nur mehr Kaffee. #coffeelover', 'BIER'],
+  ['Wir verlieren ja eh.', 'TOBI'], ['Wer schiesst dann die Tore?', 'TOBI'], ['Seit 1865 haben wir nix gewonnen.', 'TOBI'],
+  ['Die Anzeigetafel steht eh immer auf 0:0.', 'TOBI'],
+  ['Hab kein Geld fürs Startgeld.', 'ZAHL'], ['Meine Schuhe sind hin.', 'ZAHL'], ['Das neue Trikot kann ich mir nicht leisten.', 'ZAHL'],
+  ['Als Entrepreneur bin ich gerade pleite.', 'ZAHL'],
+];
+
 /* Notfall-Kontakte: kommen umso öfter, je länger die Runde dauert.
    joker = sagt von selbst zu, niete = geht ins Leere (kostet nur Zeit). */
 const NOTFALL = [
@@ -150,6 +169,12 @@ const NOTFALL = [
   { n: 'Der Busfahrer', a: [['Ich fahr euch nur. Spielen tu ich nicht.', 'LAUF']] },
   { n: 'Mama vom Tormann', a: [['Der Bub schläft noch.', 'ABHOL']] },
   { n: 'Zeugwart (Gegner)', joker: 'Ich bin eigentlich beim Gegner. Passt.' },
+  { n: 'Der Elefant', joker: 'Töröö! (Heisst: Bin dabei.)' },
+  { n: 'Otto H. Rauschbart', niete: 'Seit 1865 nicht mehr erreichbar.' },
+  { n: 'Brigg Town FC', a: [['Nach 1865 reden wir nicht mit euch.', 'BIER']] },
+  { n: 'FIVA-Präsident', a: [['Wir prüfen das. Antwort bis 2100.', 'KURZ']] },
+  { n: 'Die Actionfigur', a: [['Meine Knie sind nicht beweglich.', 'LAUF']] },
+  { n: 'Friseur Le Figaro', a: [['Samstag ist bei mir alles voll.', 'KURZ']] },
   { n: 'Nummer von 2011', niete: 'Kein Anschluss unter dieser Nummer.' },
   { n: 'Fax vom Verband', niete: 'Krrrrk. Piiiiep. Krrrk.' },
 ];
@@ -253,16 +278,41 @@ const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
   introTeil: 'logo', mt: 0, hinweis: -9 };
 
 /* Die Sammlung: weitere Spiele hier eintragen und bereit auf true stellen. */
+const PLUG = {};
 const SPIELE = [
   { id: 'ferse', name: 'Fersenkönig', zeile: () => 'Bestwert ' + pad3(S.best.ferse), bereit: true,
-    figur: { blick: 'vorn', mund: 'froh', krone: true }, start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
-  { id: 'haubis', name: 'Haubis-Hotline', zeile: () => 'Bestwert ' + pad3(S.best.haubis), bereit: true,
-    figur: { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', haar: '#2b2b2b' }, start: () => { S.mode = 'haubisTitel'; S.teile = []; } },
-  { id: 'knie', name: 'Schüdis Knie', zeile: () => 'Bald: Knie in Reha', bereit: false,
-    figur: { blick: 'vorn', hemd: '#d32f2f', aermel: '#d32f2f', haar: '#3b3b3b', mund: 'traurig' } },
-  { id: 'tobi', name: 'Alles zu Tobi', zeile: () => 'Bald: Tobi am Buffet', bereit: false,
-    figur: { blick: 'vorn', arme: 'hoch', mund: 'froh', haar: '#2b2b2b' } },
+    figur: { blick: 'vorn', mund: 'froh', krone: true }, deko: (x, y) => ball(x + 55, y + 27, true),
+    start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
+  { id: 'haubis', name: 'Haubis- Hotline', zeile: () => 'Bestwert ' + pad3(S.best.haubis), bereit: true,
+    figur: { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', haar: '#2b2b2b' },
+    deko: (x, y) => { px(x + 52, y + 14, 7, 12, SCHWARZ); px(x + 53, y + 15, 5, 8, GELB); px(x + 52, y + 13, 7, 1, '#555'); },
+    start: () => { S.mode = 'haubisTitel'; S.teile = []; } },
 ];
+/* Ein weiteres Spiel anmelden (siehe spiele.js). */
+function registriere(P){
+  PLUG[P.id] = P;
+  INFO[P.id] = Object.assign({ neu: () => starte(P), szene: () => P.zeichne() }, P.info);
+  S.best[P.id] = parseInt(lies(P.info.key, '0'), 10) || 0;
+  SPIELE.push({ id: P.id, name: P.name, zeile: () => 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
+    start: () => { S.mode = P.id + 'Titel'; S.teile = []; } });
+}
+function starte(P){ S.mode = P.id; S.spiel = P.id; S.teile = []; S.rekord = false; S.msg = null; snd.start(); P.neu(); }
+function titelSchirm(P){
+  P.hintergrund();
+  px(0, 0, W, 132 + P.hilfe.length * 11, 'rgba(0,0,0,.55)');
+  text('< Menü', 4, 6, 1, WEISS);
+  P.titel.forEach((l, i) => { text(l, W / 2 + 2, 30 + i * 26, 3, SCHWARZ, 'c'); text(l, W / 2, 28 + i * 26, 3, GELB, 'c'); });
+  P.hilfe.forEach((l, i) => text(l, W / 2, 90 + i * 11, 1, WEISS, 'c'));
+  const y = 96 + P.hilfe.length * 11;
+  text('Bestwert ' + pad3(S.best[P.id]), W / 2, y, 1, GELB, 'c');
+  if (Math.floor(S.t * 2.5) % 2){ px(28, y + 14, W - 56, 15, SCHWARZ); text('Tippen = Start', W / 2, y + 18, 1, GELB, 'c'); }
+}
+function kopfzeile(label, wert, rechts){
+  px(0, 0, W, 18, SCHWARZ); px(0, 18, W, 1, GELB);
+  text(label, 4, 6, 1, WEISS); text(wert, tw(label) + 10, 2, 2, GELB);
+  if (typeof rechts === 'number'){ for (let i = 0; i < 3; i++) px(W - 12 - i * 11, 5, 8, 8, i < rechts ? GELB : '#444'); }
+  else if (rechts) text(rechts, W - 4, 2, 2, WEISS, 'r');
+}
 const PX = 90, REACH = 26, M = 3.3, TY = 62, RUN = 0.5;
 const PY = () => H - 92, START = () => H + 56;
 let T = { x: 90, w: 76, basis: 90 }, B = null, V = null, K = null, Wg = { y: 0 };
@@ -327,7 +377,9 @@ function figur(x, y, o){
   const seite = o.blick === 'seite';
   const lL = o.bein === 1 ? 2 : 0, lR = o.bein === 2 ? 2 : 0;
   if (seite){
-    px(x - 2, y - 7, 3, 5, HAUT); px(x - 2, y - 2, 4, 2, SCHWARZ);
+    if (o.bein === 1){ px(x + 1, y - 7, 2, 4, HAUT); px(x + 2, y - 4, 3, 2, SCHWARZ); px(x - 3, y - 7, 2, 5, HAUT); px(x - 4, y - 2, 3, 2, SCHWARZ); }
+    else if (o.bein === 2){ px(x - 4, y - 7, 2, 3, HAUT); px(x - 6, y - 5, 3, 2, SCHWARZ); px(x, y - 7, 2, 5, HAUT); px(x, y - 2, 4, 2, SCHWARZ); }
+    else { px(x - 2, y - 7, 3, 5, HAUT); px(x - 2, y - 2, 4, 2, SCHWARZ); }
   } else {
     px(x - 4, y - 7, 3, 5 - lL, HAUT); px(x - 4, y - 2 - lL, 3, 2, SCHWARZ);
     if (o.ferse){ px(x + 3, y - 10, 3, 2, HAUT); px(x + 5, y - 14, 3, 5, SCHWARZ); px(x + 9, y - 16, 1, 1, WEISS); px(x + 10, y - 12, 1, 1, WEISS); }
@@ -391,12 +443,9 @@ function tor(){
   for (let y = TY - 18; y < TY; y += 3) for (let x = l + 1 + ((y / 3) & 1); x < l + w; x += 3) g.fillRect(x + wack, y, 1, 1);
   px(l - 2, TY - 22, 2, 24, WEISS); px(l + w, TY - 22, 2, 24, WEISS); px(l - 2, TY - 22, w + 4, 2, WEISS);
 }
-function logo(x, y, s){
-  if (!logoBild.complete || !logoBild.naturalWidth) return;
-  g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.beginPath(); g.arc(x + s / 2, y + s / 2, s / 2, 0, 7); g.clip();
-  g.drawImage(logoBild, x, y, s, s); g.restore();
-}
+let logoWunsch = null;
+const wappenEl = document.getElementById('wappen');
+function logo(x, y, s){ logoWunsch = { x, y, s, a: g.globalAlpha }; }
 function konfetti(x, y, n){
   if (ruhig) return;
   for (let i = 0; i < n; i++) S.teile.push({ x, y, vx: rnd(-70, 70), vy: rnd(-120, -20), c: wahl([GELB, WEISS, '#d32f2f']), l: rnd(.6, 1.3) });
@@ -472,7 +521,7 @@ function fehler(typ){
   if (navigator.vibrate) try { navigator.vibrate(70); } catch(e){}
 }
 function ende(){
-  const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : Hb.zusagen;
+  const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : S.spiel === 'haubis' ? Hb.zusagen : PLUG[S.spiel].punkte();
   S.punkte = n; S.mode = 'over'; S.overT = S.t; S.rekord = false;
   if (n > S.best[S.spiel]){ S.best[S.spiel] = n; S.rekord = true; schreib(I.key, String(n)); }
   snd.aus(); dreh();
@@ -593,6 +642,10 @@ function zeichneIntro(){
   if (u < .25) for (let i = 0; i < 10; i++) px(0, i * H / 10, W, Math.ceil(H / 10 * (1 - u / .25)), '#000');
   if (u >= 2.7){ S.mode = 'titel'; }
 }
+function kachel(i){
+  const h = 58 + Math.round((H - 300) * .12), y0 = 95 + Math.round((H - 300) * .1);
+  return { x: 4 + (i % 2) * 88, y: y0 + Math.floor(i / 2) * (h + 3), w: 84, h };
+}
 const KARTE_H = 36;
 let KARTE_Y = 98, KARTE_AB = 41;
 function insMenue(){
@@ -613,18 +666,15 @@ function zeichneMenue(){
   [...name].forEach((ch, i) => { text(ch, x, ty, 3, hell === i ? WEISS : GELB); x += 18; });
   text('Rauschebarts Erben seit 2011', W / 2, 82, 1, WEISS, 'c');
   SPIELE.forEach((sp, i) => {
-    const y = KARTE_Y + i * KARTE_AB, rein = clamp((u - .3 - i * .12) / .25, 0, 1), kx = Math.round(lerp(W, 6, 1 - (1 - rein) * (1 - rein)));
-    px(kx, y, W - 12, KARTE_H, sp.bereit ? GELB : '#555'); px(kx + 2, y + 2, W - 16, KARTE_H - 4, SCHWARZ);
-    figur(kx + 18, y + 32, Object.assign({ hupf: sp.bereit ? Math.floor(S.t * 5) % 2 : 0 }, sp.figur));
-    if (sp.id === 'ferse') ball(kx + 31, y + 28, true);
-    if (sp.id === 'haubis'){ px(kx + 27, y + 16, 6, 10, SCHWARZ); px(kx + 28, y + 17, 4, 6, GELB); }
-    if (sp.id === 'knie'){ px(kx + 19, y + 26, 3, 2, WEISS); }
-    text(sp.name, kx + 38, y + 7, 1, sp.bereit ? GELB : '#bdbdbd');
-    text(sp.zeile(), kx + 38, y + 20, 1, sp.bereit ? WEISS : '#8a8a8a');
-    if (sp.bereit && Math.floor(S.t * 2.5) % 2) text('>', kx + W - 22, y + 14, 1, GELB);
-    if (!sp.bereit) px(kx + 2, y + 2, 34, KARTE_H - 4, 'rgba(17,17,17,.55)');
+    const k = kachel(i), rein = clamp((u - .3 - i * .08) / .25, 0, 1);
+    const kx = k.x + (i % 2 ? 1 : -1) * Math.round((1 - rein) * (1 - rein) * 100);
+    px(kx, k.y, k.w, k.h, GELB); px(kx + 2, k.y + 2, k.w - 4, k.h - 4, SCHWARZ);
+    figur(kx + k.w / 2, k.y + 31, Object.assign({ hupf: Math.floor(S.t * 5 + i) % 2 }, sp.figur));
+    if (sp.deko) sp.deko(kx, k.y);
+    const zeilen = umbruch(sp.name, 13).slice(0, 2);
+    zeilen.forEach((l, j) => text(l, kx + k.w / 2, k.y + (zeilen.length > 1 ? 33 : 36) + j * 8, 1, GELB, 'c'));
+    text(sp.zeile(), kx + k.w / 2, k.y + k.h - 10, 1, WEISS, 'c');
   });
-  if (S.t - S.hinweis < 1.8) text('Kommt bald. Wie das Training.', W / 2, KARTE_Y + SPIELE.length * KARTE_AB, 1, GELB, 'c');
   text(S.ton ? 'Ton an' : 'Ton aus', W - 4, 6, 1, S.ton ? WEISS : '#9a9a9a', 'r');
   px(0, H - 13, W, 13, SCHWARZ); px(0, H - 14, W, 1, GELB);
   const lw = tw(LAUFTEXT) + 6, off = Math.floor(S.t * 40) % lw;
@@ -632,12 +682,9 @@ function zeichneMenue(){
 }
 function menueDruck(p){
   if (p && p.x > W - 60 && p.y < 20){ S.ton = !S.ton; schreib('fersenkoenig-ton', S.ton ? '1' : '0'); if (S.ton) snd.start(); return; }
-  let i = p ? Math.floor((p.y - KARTE_Y) / KARTE_AB) : 0;
-  if (p && (p.y < KARTE_Y || (p.y - KARTE_Y) % KARTE_AB > KARTE_H)) i = -1;
-  const sp = SPIELE[i];
-  if (!sp) return;
-  if (sp.bereit){ snd.start(); sp.start(); }
-  else { S.hinweis = S.t; S.beben = .2; snd.fehler(); }
+  let sp = SPIELE[0];
+  if (p) sp = SPIELE.find((x, i) => { const k = kachel(i); return p.x >= k.x && p.x < k.x + k.w && p.y >= k.y && p.y < k.y + k.h; });
+  if (sp){ snd.start(); sp.start(); }
 }
 function zeichneTitel(){
   feld();
@@ -729,7 +776,7 @@ function aussehen(name){
 const TEL_Y = 34, knopfY = i => TEL_Y + 104 + i * 26;
 function starteHaubis(){
   S.mode = 'haubis'; S.spiel = 'haubis'; S.teile = []; S.rekord = false;
-  Hb = { zeit: 45, zusagen: 0, deck: [], akt: null, ph: '', pt: 0, warte: 0, opts: [], ok: false, antwort: '', kopf: '', komplett: false, dauer: 1, tick: 99, deckNot: [], anrufe: 0, strafe: false };
+  Hb = { zeit: 45, zusagen: 0, deck: [], akt: null, ph: '', pt: 0, warte: 0, opts: [], ok: false, antwort: '', kopf: '', komplett: false, dauer: 1, tick: 99, deckNot: [], deckAllg: [], anrufe: 0, strafe: false };
   snd.start(); naechsterAnruf();
 }
 function naechsterAnruf(){
@@ -743,7 +790,10 @@ function naechsterAnruf(){
     c = Hb.deck.pop();
   }
   let a = null;
-  if (c.a){ const haeufig = c.a.filter(x => !x[2]); a = Math.random() < .2 ? wahl(c.a) : wahl(haeufig.length ? haeufig : c.a); }
+  if (c.a){
+    if (c.not || Math.random() < .25){ const haeufig = c.a.filter(x => !x[2]); a = Math.random() < .2 ? wahl(c.a) : wahl(haeufig.length ? haeufig : c.a); }
+    else { if (!Hb.deckAllg.length) Hb.deckAllg = misch(ALLGEMEIN.slice()); a = Hb.deckAllg.pop(); }
+  }
   Hb.akt = { c, text: a ? a[0] : (c.text || '') };
   Hb.ph = 'klingelt'; Hb.pt = S.t; Hb.warte = .55 + (c.warte || 0);
   if (c.kevin) Hb.opts = [['Wer?', 1], ['Welcher Kevin?', 1], ['Kennen wir uns?', 1]];
@@ -845,6 +895,7 @@ let zuletzt = 0;
 function bild(ts){
   const dt = Math.min(.05, (ts - zuletzt) / 1000 || 0); zuletzt = ts;
   S.t += dt;
+  logoWunsch = null;
   g.save();
   if (S.beben > 0 && !ruhig){ S.beben -= dt; g.translate(Math.round(rnd(-2, 2)), Math.round(rnd(-2, 2))); }
   if (S.mode === 'kalt') zeichneKalt();
@@ -860,9 +911,16 @@ function bild(ts){
   }
   else if (S.mode === 'haubisTitel') zeichneHaubisTitel();
   else if (S.mode === 'haubis'){ updateHaubis(dt); if (S.mode === 'haubis'){ zeichneHaubis(); teilchen(dt); } else zeichneOver(); }
+  else if (PLUG[S.mode]){ const P = PLUG[S.mode]; P.update(dt); if (S.mode === P.id){ P.zeichne(); teilchen(dt); } else zeichneOver(); }
+  else if (S.mode.endsWith('Titel') && PLUG[S.mode.slice(0, -5)]) titelSchirm(PLUG[S.mode.slice(0, -5)]);
   else if (S.mode === 'over'){ zeichneOver(); teilchen(dt); }
   if (S.blitz > 0){ S.blitz -= dt; if (!ruhig) px(-4, -4, W + 8, H + 8, 'rgba(255,255,255,.75)'); }
   g.restore();
+  if (logoWunsch){
+    const k = cv.clientWidth / W, st = wappenEl.style;
+    st.display = 'block'; st.left = (logoWunsch.x * k) + 'px'; st.top = (logoWunsch.y * k) + 'px';
+    st.width = st.height = (logoWunsch.s * k) + 'px'; st.opacity = logoWunsch.a;
+  } else if (wappenEl.style.display !== 'none') wappenEl.style.display = 'none';
   requestAnimationFrame(bild);
 }
 requestAnimationFrame(bild);
@@ -883,6 +941,10 @@ function druck(p){
     if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
     else starteHaubis();
   }
+  else if (S.mode.endsWith('Titel') && PLUG[S.mode.slice(0, -5)]){
+    if (p && p.x < 56 && p.y < 20){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
+    else starte(PLUG[S.mode.slice(0, -5)]);
+  }
   else if (S.mode === 'over' && S.t - S.overT > .6){
     if (!p || (p.y >= H - 88 && p.y < H - 58)) INFO[S.spiel].neu();
     else if (p.y >= AU_Y && p.y < AU_Y + 58) dreh();
@@ -890,16 +952,25 @@ function druck(p){
     else if (p.y >= H - 28){ S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; }
   }
 }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ audio(); haubisTipp(ort(e)); } });
-cv.addEventListener('click', e => { if (S.mode !== 'spiel' && S.mode !== 'haubis') druck(ort(e)); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ audio(); haubisTipp(ort(e)); } else if (PLUG[S.mode]){ audio(); PLUG[S.mode].tipp(ort(e)); } });
+const loslassen = e => { const P = PLUG[S.mode]; if (P && P.los) P.los(ort(e)); };
+cv.addEventListener('pointerup', loslassen); cv.addEventListener('pointercancel', loslassen); cv.addEventListener('pointerleave', loslassen);
+cv.addEventListener('click', e => { if (S.mode !== 'spiel' && S.mode !== 'haubis' && !PLUG[S.mode]) druck(ort(e)); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
+  if (PLUG[S.mode]){
+    if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();
+    if (!e.repeat){ audio(); PLUG[S.mode].taste(e.key, true); }
+    return;
+  }
   if (S.mode === 'haubis' && e.key >= '1' && e.key <= '4'){ audio(); haubisWahl(+e.key - 1); return; }
   if (e.key !== ' ' && e.key !== 'Enter') return;
   e.preventDefault(); if (e.repeat) return;
   if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ haubisTipp(null); } else druck(null);
 });
+addEventListener('keyup', e => { if (PLUG[S.mode]) PLUG[S.mode].taste(e.key, false); });
 document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); });
 </script>
+<script src="spiele.js"></script>
 </body>
 </html>
