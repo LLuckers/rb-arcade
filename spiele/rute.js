@@ -27,7 +27,8 @@
   ];
   /* Seltene Fänge zählen dreifach. */
   const SELTEN = [['Ein Fisch (Versehen)', 'fisch'], ['Der Pokal von 1865', 'pokal'], ['Ein Tor (sein erstes)', 'tor']];
-  const GUT = .85, PERFEKT = .96, DAUER = 60;
+  /* Treffer nur, wenn die Rute mindestens GUT gebogen ist UND höchstens TOL unter dem Maximum dieses Bisses liegt. */
+  const GUT = .85, TOL = .04, PERFEKT = .015, DAUER = 60, STRAFE = 2;
   const WY = () => Math.round(H * .6) + 4, DX = 26, POSE = 142;
   let Z;
 
@@ -104,17 +105,18 @@
   function naechster(){
     const e = DAUER - Z.zeit, p = clamp(e / DAUER, 0, 1), prev = Z.ev ? Z.ev.typ : '';
     let typ;
-    if (prev !== 'ruhe' && Math.random() < .55) typ = 'ruhe';
+    if (prev !== 'ruhe' && Math.random() < .45) typ = 'ruhe';
     else {
-      const r = Math.random(), schein = e < 22 ? 0 : lerp(.12, .35, (e - 22) / 38);
-      typ = r < schein ? 'schein' : r < schein + .25 ? 'zupf' : 'biss';
+      const r = Math.random(), schein = lerp(.32, .45, p);
+      typ = r < schein ? 'schein' : r < schein + .18 ? 'zupf' : 'biss';
     }
-    const irr = lerp(0, .35, p);
+    const irr = lerp(.2, .4, p), halb = lerp(.36, .23, p);
     let ev;
-    if (typ === 'ruhe') ev = { D: rnd(.4, 1.2) * lerp(1, .55, p), A: .08 };
-    else if (typ === 'biss') ev = { D: 2 * lerp(.5, .27, p) * (1 + rnd(-irr, irr)), A: rnd(.93, 1), pk: .5 + rnd(-irr, irr) * .6 };
-    else if (typ === 'zupf') ev = { D: rnd(.25, .45), A: rnd(.25, .55), pk: .5 };
-    else ev = { D: 2 * lerp(.42, .25, p) * rnd(.85, 1.1), A: rnd(.62, .8), pk: rnd(.55, .7) };
+    if (typ === 'ruhe') ev = { D: rnd(.3, .9) * lerp(1, .6, p), A: .08 };
+    else if (typ === 'biss') ev = { D: 2 * halb * (1 + rnd(-irr, irr)), A: rnd(.9, 1), pk: .5 + rnd(-irr, irr) * .6 };
+    else if (typ === 'zupf') ev = { D: rnd(.2, .4), A: rnd(.25, .6), pk: .5 };
+    /* Scheinbiss: biegt die Rute genauso, aber die Pose bleibt oben und die Rute zittert nicht. */
+    else ev = { D: 2 * halb * (1 + rnd(-irr, irr)), A: rnd(.78, .98), pk: .5 + rnd(-irr, irr) * .6 };
     Z.ev = Object.assign(ev, { typ, t: 0, b0: Z.b });
   }
   function biegung(){
@@ -138,22 +140,23 @@
   }
   function fehl(art){
     const kopf = { frueh: 'Zu früh!', spaet: 'Zu spät!', schein: 'Scheinbiss!', leer: 'Nix dran!' }[art];
-    S.msg = { kopf, zeilen: umbruch(nick(wahl(SPR[art])), 26) };
+    S.msg = { kopf, zeilen: umbruch(nick(wahl(SPR[art])), 26).concat(['-' + STRAFE + ' Sek.']) };
+    Z.zeit = Math.max(.05, Z.zeit - STRAFE);
     Z.ph = 'fehl'; Z.pt = 0; Z.fehl++; Z.b = 0; S.beben = .2; snd.fehler();
   }
 
   registriere({
     id: 'rute', name: 'Der Rutenhalter', titel: ['Ruten-', 'halter'],
-    hilfe: ['Eine Minute angeln.', 'Tippe, wenn die Rute am', 'krummsten ist.', 'Seltene Fänge zählen 3x.'],
+    hilfe: ['Tippe, wenn die Rute am', 'krummsten ist UND die Pose', 'untergeht. Sonst Schein.', 'Daneben kostet 2 Sekunden.'],
     figur: { blick: 'vorn', hemd: '#6b8e23', aermel: '#556b2f', haar: '#8d5524' },
     deko: (x, y) => {
       for (let i = 0; i <= 20; i++){ const u = i / 20; px(x + 48 + u * 28, y + 18 - u * 16 + u * u * 10, 1, 1, '#c9a227'); }
       px(x + 76, y + 13, 1, 18, 'rgba(255,255,255,.7)'); px(x + 75, y + 30, 3, 3, '#d32f2f');
     },
     info: { key: 'rbarcade-rute-best', titel: 'Petri Dank',
-      raenge: [[24, 'Petri Heil', 'Krumme Ruten im Minutentakt. Respekt.'],
-               [16, 'Fischer', 'Viel Zeug aus dem Wasser. Fast kein Fisch.'],
-               [9, 'Rutenhalter', 'Du hältst die Rute. Mehr nicht.'],
+      raenge: [[22, 'Petri Heil', 'Krumme Ruten im Minutentakt. Respekt.'],
+               [14, 'Fischer', 'Viel Zeug aus dem Wasser. Fast kein Fisch.'],
+               [8, 'Rutenhalter', 'Du hältst die Rute. Mehr nicht.'],
                [4, 'Wurmbader', 'Der Wurm hatte einen schönen Tag.'],
                [1, 'Schneider', 'Ein Fang. Dangl erzählt es trotzdem allen.'],
                [0, 'Nichtschwimmer', 'Nix gefangen. Nicht einmal einen Stiefel.']],
@@ -187,10 +190,10 @@
     },
     tipp(){
       if (Z.ph === 'fang'){ if (Z.pt > .35) Z.pt = 99; return; }
-      if (Z.ph === 'fehl'){ if (Z.pt > .6) Z.pt = 99; return; }
+      if (Z.ph === 'fehl') return;
       if (Z.ph !== 'spiel') return;
       const ev = Z.ev;
-      if (ev.typ === 'biss' && Z.b >= GUT) fang(Z.b >= PERFEKT);
+      if (ev.typ === 'biss' && Z.b >= GUT && Z.b >= ev.A - TOL) fang(Z.b >= ev.A - PERFEKT);
       else if (ev.typ === 'biss') fehl(ev.t / ev.D < ev.pk ? 'frueh' : 'spaet');
       else fehl(ev.typ === 'schein' ? 'schein' : 'leer');
     },
@@ -217,12 +220,20 @@
       const wy = WY();
       szene(wy);
       dangl(DX, wy - 6, Z.ph === 'fang' ? { mund: 'froh', hupf: Math.floor(S.t * 8) % 2 } : Z.ph === 'fehl' ? { mund: 'froh' } : {});
-      const zitter = Z.ph === 'spiel' && Z.b > .5 ? Math.round(Math.sin(S.t * 70)) : 0;
+      const echt = Z.ph === 'spiel' && Z.ev && Z.ev.typ === 'biss';
+      const zitter = echt && Z.b > .5 ? Math.round(Math.sin(S.t * 70)) : 0;
       const t = rute(clamp(Z.b, 0, 1), wy + zitter);
       const pb = Z.ph === 'spiel' ? Z.b : 0;
-      schnur(t, POSE, wy + Math.round(pb * 4) - 4);
-      pose(POSE, wy, pb);
-      if (pb > .3) for (let i = 0; i < 3; i++) px(POSE - 6 + i * 5 + Math.round(Math.sin(S.t * 20 + i) * 2), wy - 1, 2, 1, WEISS);
+      if (echt && pb > .55){
+        // Echter Biss: die Pose ist untergegangen, nur Ringe
+        schnur(t, POSE, wy + 2);
+        const r = 3 + Math.floor(S.t * 12) % 4; px(POSE - r, wy, r * 2 + 1, 1, WEISS); px(POSE - 1, wy + 1, 3, 1, '#0d4a80');
+      } else {
+        const wack = Z.ph === 'spiel' && Z.ev && Z.ev.typ === 'schein' && pb > .4 ? Math.round(Math.sin(S.t * 40)) : 0;
+        schnur(t, POSE + wack, wy - 4 + Math.round(pb * 1.5));
+        pose(POSE + wack, wy, pb * .35);
+        if (pb > .3) for (let i = 0; i < 3; i++) px(POSE - 6 + i * 5 + Math.round(Math.sin(S.t * 20 + i) * 2), wy - 1, 2, 1, WEISS);
+      }
       const sek = Math.ceil(Z.zeit);
       kopfzeile('Fang', pad3(Z.punkte), Math.floor(sek / 60) + ':' + String(sek % 60).padStart(2, '0'));
       px(0, 19, W, 13, 'rgba(0,0,0,.6)');
@@ -232,8 +243,8 @@
       px(gx + 1, 23, Math.round((gw - 2) * clamp(Z.ph === 'spiel' ? Z.b : 0, 0, 1)), 5, '#c9a227');
       px(gx + Math.round(gw * GUT), 21, 1, 9, WEISS);
       if (Z.ph === 'spiel' && Z.punkte === 0 && Z.fehl < 3){
-        px(14, H - 64, W - 28, 24, SCHWARZ);
-        text('Tippen, wenn die Rute', W / 2, H - 60, 1, GELB, 'c'); text('am krummsten ist!', W / 2, H - 51, 1, GELB, 'c');
+        px(10, H - 66, W - 20, 33, SCHWARZ);
+        text('Tippen, wenn die Rute am', W / 2, H - 62, 1, GELB, 'c'); text('krummsten ist und die', W / 2, H - 53, 1, GELB, 'c'); text('Pose untergeht!', W / 2, H - 44, 1, GELB, 'c');
       }
       if (Z.ph === 'fang' && Z.fang){
         const f = Z.fang, ziel = H * .37;

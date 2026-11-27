@@ -11,7 +11,7 @@
   };
   const INVENTUR = 'Vollständig. Er wird wieder mitgezählt.';
   const HEMD = '#2e7d32', SCHUH = SCHWARZ;
-  const START = 40, STRAFE = 3;
+  const START = 30, STRAFE = 4;
   let Z;
 
   function scheibe(cx, cy, r, c){ for (let dy = -r; dy <= r; dy++){ const w = Math.round(Math.sqrt(r * r - dy * dy)); px(cx - w, cy + dy, w * 2 + 1, 1, c); } }
@@ -47,7 +47,7 @@
     { name: 'WG-Küche', typen: ['kuehl', 'tisch', 'stuhl', 'tonne', 'kiste', 'sofa'], bg(){ const wy = wand(); boden('#bcaaa4', '#a1887f', 14); px(0, 0, W, wy, WEISS); for (let y = 20; y < wy; y += 8) for (let x = (y / 8 & 1) * 8; x < W; x += 16) px(x, y, 8, 8, '#bbdefb'); px(128, 35, 38, 26, '#fffde7'); text('Putz', 147, 37, 1, SCHWARZ, 'c'); for (let i = 0; i < 3; i++) px(132, 47 + i * 4, 30, 1, '#d32f2f'); } },
     { name: 'Cafe', typen: ['theke', 'tisch', 'stuhl', 'pflanze', 'kiste', 'vorhang'], bg(){ const wy = wand(); px(0, wy, W, H - wy, '#eeeeee'); for (let y = wy; y < H; y += 10) for (let x = ((y - wy) / 10 & 1) * 10; x < W; x += 20) px(x, y, 10, 10, '#424242'); px(0, 0, W, wy, '#ffe0b2'); px(56, 36, 68, 13, '#6d4c41'); text('Cafe', 90, 39, 1, WEISS, 'c'); } },
   ];
-  const reihe = k => Math.round(33 + (H - 63) * (k + 1) / 3);
+  const reihe = k => Math.round(33 + (H - 63) * (k + 1) / 4);
 
   function schlaefer(x, y, sc = 1){
     g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(sc, sc); g.rotate(-Math.PI / 2);
@@ -61,48 +61,52 @@
     if (u > 1.4) return;
     for (let i = 0; i < 3; i++){ const v = u - i * .3; if (v > 0 && v < .9) zett(x + i * 4, y - v * 14 - i * 4, gross && i > 0); }
   }
+  /* Attrappen: sehen aus wie ein Hinweis, sind aber keiner. f(o, links, t) zeichnet am Versteck o. */
+  const ATTRAPPE = {
+    schuh: { nein: 'Fremder Schuh. Nicht seiner.', f(o, L){ const x = L ? o.x - 3 : o.x + o.w - 1, y = o.y + o.h - 2; px(x, y, 4, 2, '#8d4a2f'); px(L ? x : x + 3, y - 1, 1, 1, '#8d4a2f'); } },
+    mantel: { nein: 'Nur ein Mantel.', f(o, L){ const x = L ? o.x - 2 : o.x + o.w - 3, h = Math.min(14, o.h - 4); px(x, o.y + 2, 5, h, '#7d8a3a'); px(L ? x : x + 4, o.y + 2, 1, h, '#5f6b2a'); } },
+    katze: { nein: 'Eine Katze. Miau.', f(o, L, t){ const x = L ? o.x - 3 : o.x + o.w, y = o.y + o.h - 9, w = Math.round(Math.sin(t * 3) * 1); px(x + w, y, 1, 6, '#ef8f2f'); px(x + w + (L ? -1 : 1), y - 1, 2, 1, '#ef8f2f'); } },
+    besen: { nein: 'Nur ein Besen.', f(o, L){ const x = L ? o.x - 1 : o.x + o.w; px(x, o.y - 8, 1, o.h + 4, '#8d6e63'); px(x - 2, o.y + o.h - 5, 5, 5, '#d9b44a'); } },
+    gast: { nein: 'Falscher Schläfer.', f(o, L, t){ const cx = o.x + (L ? 8 : o.w - 8), y = o.y - 5; px(cx - 3, y, 7, 5, HAUT); px(cx - 3, y - 1, 7, 2, '#c9a227'); px(cx - 2, y + 2, 2, 1, '#6d4c41'); px(cx + 1, y + 2, 2, 1, '#6d4c41'); zzz(cx + 4, y - 3, t, 2.6, false); } },
+  };
+  /* Der echte Hinweis: klein. Ab Runde 3 blitzt er nur kurz auf. */
+  function hinweisDa(h, t){ return (t % h.P) < h.an; }
   function hinweis(o, h, t){
-    const s = h.s, L = h.seite < 0, unten = o.y + o.h;
-    if (h.art === 'schuh'){
-      const w = Math.max(3, Math.round(7 * s)), hh = Math.max(2, Math.round(3 * s)), x = L ? o.x - w + 2 : o.x + o.w - 2;
-      px(x, unten - hh, w, hh, SCHUH); if (s >= .75) px(x + 1, unten - hh, w - 2, 1, WEISS);
-    } else if (h.art === 'hand'){
-      const w = Math.max(2, Math.round(5 * s)), hh = Math.max(2, Math.round(3 * s)), y = Math.round(o.y + o.h * .45), x = L ? o.x - w + 1 : o.x + o.w - 1;
-      px(x, y, w, hh, HAUT); if (s >= .75) px(L ? x - 1 : x + w, y + 1, 1, 1, HAUT);
-    } else if (h.art === 'hemd'){
-      const w = Math.max(2, Math.round(4 * s)), hh = Math.max(3, Math.round(9 * s)), y = Math.round(o.y + o.h * .5), x = L ? o.x - w + 1 : o.x + o.w - 1;
-      px(x, y, w, hh, HEMD); if (s >= .75) px(x, y + 2, w, 1, '#1b5e20');
-    }
-    zzz(o.x + Math.round(o.w * .6), o.y - 6, t, h.P, s >= 1);
+    if (h.art === 'wackel' || !hinweisDa(h, t)) return;
+    const L = h.seite < 0;
+    if (h.art === 'schuh'){ const x = L ? o.x - 2 : o.x + o.w - 1; px(x, o.y + o.h - 2, 3, 2, SCHUH); }
+    else { const x = L ? o.x - 1 : o.x + o.w - 1, y = o.y + Math.round(o.h * .55); px(x, y, 2, h.gross ? 5 : 3, HEMD); }
   }
   function neueRunde(){
     const r = Z.punkte;
     let oi; do oi = Math.floor(Math.random() * ORTE.length); while (oi === Z.ort && ORTE.length > 1);
     Z.ort = oi;
-    const ort = ORTE[oi], n = Math.min(7, 3 + Math.floor(r / 2));
-    const slots = misch([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, n), typen = misch(ort.typen.slice());
+    const ort = ORTE[oi], n = Math.min(12, 8 + Math.floor(r / 2));
+    const slots = misch([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).slice(0, n), typen = misch(ort.typen.slice());
     while (typen.length < n) typen.push(wahl(ort.typen));
     Z.objs = slots.map((sl, i) => {
-      const t = TYP[typen[i]], k = Math.floor(sl / 3), cx = [32, 90, 148][sl % 3] + rnd(-5, 5);
-      return { typ: typen[i], k, x: Math.round(clamp(cx - t.w / 2, 4, W - 4 - t.w)), y: reihe(k) - t.h, w: t.w, h: t.h, wack: 0 };
-    }).sort((a, b) => a.k - b.k);
+      const t = TYP[typen[i]], k = Math.floor(sl / 3), cx = [30, 90, 150][sl % 3] + rnd(-9, 9);
+      return { typ: typen[i], k, x: Math.round(clamp(cx - t.w / 2, 3, W - 3 - t.w)), y: reihe(k) - t.h + Math.round(rnd(-3, 3)), w: t.w, h: t.h, wack: 0, attr: null, aseite: 1 };
+    }).sort((a, b) => a.y + a.h - b.y - b.h);
     Z.ziel = Z.objs[Math.floor(Math.random() * n)];
-    const p = Math.min(1, r / 10), nurZzz = r >= 3 && Math.random() < .25;
-    Z.hint = { art: nurZzz ? 'zzz' : wahl(['schuh', 'hand', 'hemd']), s: r < 3 ? 1 : r < 6 ? .75 : .5,
-               P: nurZzz ? lerp(2.2, 3.4, p) : lerp(2, 6, p), seite: Math.random() < .5 ? -1 : 1 };
-    Z.rt = 0; Z.ph = 'such'; Z.pt = 0;
-    Z.kay = r >= 2 && Math.random() < .4 ? { dir: Math.random() < .5 ? 1 : -1, warte: rnd(.4, 2.2), x: 0 } : null;
-    if (Z.kay) Z.kay.x = Z.kay.dir > 0 ? -30 : W + 10;
+    const andere = misch(Z.objs.filter(o => o !== Z.ziel)), atypen = misch(Object.keys(ATTRAPPE));
+    for (let i = 0; i < Math.min(5, 2 + Math.floor(r / 2)); i++){ andere[i].attr = atypen[i]; andere[i].aseite = Math.random() < .5 ? -1 : 1; }
+    const art = r < 2 ? wahl(['schuh', 'hemd']) : wahl(['schuh', 'hemd', 'wackel']);
+    Z.hint = { art, seite: Math.random() < .5 ? -1 : 1, gross: r < 2,
+               P: art === 'wackel' ? (r < 5 ? 2.6 : 3.6) : r < 3 ? 1 : r < 6 ? 2.6 : 3.4,
+               an: art === 'wackel' ? .3 : r < 3 ? 99 : r < 6 ? .7 : .35,
+               hilfeAb: r < 3 ? 7 : 10 };
+    Z.rt = 0; Z.ph = 'such'; Z.pt = 0; Z.kay = null;
+    Z.kayNext = r >= 1 ? rnd(.8, 3) : 99; Z.flNext = r >= 2 ? rnd(1.5, 4) : 99; Z.fl = 0;
   }
   function kayHier(p){
-    const k = Z.kay; if (!k || k.warte > 0) return false;
-    const ky = reihe(1) + 8;
-    return p.x > k.x - 16 && p.x < k.x + 38 && p.y > ky - 56 && p.y < ky + 18;
+    const k = Z.kay; if (!k) return false;
+    return p.x > k.x - 16 && p.x < k.x + 38 && p.y > k.y - 56 && p.y < k.y + 18;
   }
   function schwebe(zeilen, x, y, farbe){ Z.schwebe.push({ zeilen, x: clamp(x, 40, W - 40), y: Math.max(36, y), t: 1.2, farbe }); }
   function fund(){
     Z.ph = 'fund'; Z.pt = 0; Z.punkte++; Z.kay = null;
-    const bonus = Math.max(.5, 2.5 - Z.punkte * .2);
+    const bonus = Math.max(1, 3 - Z.punkte * .25);
     Z.zeit = Math.min(START, Z.zeit + bonus);
     schwebe(['+' + (Math.round(bonus * 2) / 2).toString().replace('.', ',') + ' Sek.'], W / 2, 40, GELB);
     S.msg = { kopf: 'Gefunden!', zeilen: umbruch(wahl(SPR.fund), 26).concat(umbruch(INVENTUR, 26)) };
@@ -111,12 +115,12 @@
 
   registriere({
     id: 'inventar', name: 'Das Inventar', titel: ['Das', 'Inventar'],
-    hilfe: ['Sperrstunde. Inventur:', '"Stühle 40, Tische 12,', 'Schmölli ..." Wo liegt er?', 'Tipp aufs Versteck!'],
+    hilfe: ['Sperrstunde. Wo liegt er?', 'Er trägt ein grünes Hemd.', 'Vorsicht vor Attrappen!', 'Falsch getippt: -4 Sek.'],
     figur: { blick: 'vorn', hemd: HEMD, aermel: HEMD, haar: '#8d5524', mund: 'froh' },
     deko: (x, y) => { zzz(x + 50, y + 24, S.t, 2, true); },
     info: { key: 'rbarcade-inventar-best', titel: 'Inventur',
-      raenge: [[16, 'Inventurleiter', 'Du findest ihn schneller als er einschläft.'],
-               [11, 'Stammgast', 'Du kennst alle seine Lieblingsplätze.'],
+      raenge: [[14, 'Inventurleiter', 'Du findest ihn schneller als er einschläft.'],
+               [10, 'Stammgast', 'Du kennst alle seine Lieblingsplätze.'],
                [7, 'Bekannter', 'Ihr kennt euch. Vom Suchen.'],
                [4, 'Neuling', 'Er schläft. Du suchst noch.'],
                [1, 'Zufallsfund', 'Einmal gefunden. Er hat es nicht gemerkt.'],
@@ -153,7 +157,7 @@
       if (introKreuzt(2.0)) pieps(220, 0, .3, .03, 180, 'sine');
     },
     neu(){
-      Z = { punkte: 0, zeit: START, ort: -1, objs: [], ziel: null, hint: null, rt: 0, ph: 'such', pt: 0, kay: null, schwebe: [], fehl: 0, tick: 99 };
+      Z = { punkte: 0, zeit: START, ort: -1, objs: [], ziel: null, hint: null, rt: 0, ph: 'such', pt: 0, kay: null, kayNext: 99, fl: 0, flNext: 99, schwebe: [], fehl: 0, tick: 99 };
       neueRunde();
     },
     tipp(p){
@@ -164,7 +168,8 @@
       if (!o) return;
       if (o === Z.ziel){ fund(); return; }
       Z.zeit -= STRAFE; Z.fehl++; o.wack = .3; S.beben = .15; snd.fehler();
-      schwebe([Math.random() < .8 ? TYP[o.typ].nein : wahl(SPR.falsch), '-' + STRAFE + ' Sek.'], o.x + o.w / 2, o.y - 12, WEISS);
+      const nein = o.attr ? ATTRAPPE[o.attr].nein : Math.random() < .8 ? TYP[o.typ].nein : wahl(SPR.falsch);
+      schwebe([nein, '-' + STRAFE + ' Sek.'], o.x + o.w / 2, o.y - 12, WEISS);
     },
     update(dt){
       for (const s of Z.schwebe){ s.y -= 14 * dt; s.t -= dt; }
@@ -183,7 +188,10 @@
       }
       if (Z.ph !== 'such') return;
       const k = Z.kay;
-      if (k){ if (k.warte > 0) k.warte -= dt; else { k.x += k.dir * 58 * dt; if (k.x < -40 || k.x > W + 20) Z.kay = null; } }
+      if (k){ k.x += k.dir * 52 * dt; if (k.x < -40 || k.x > W + 20){ Z.kay = null; Z.kayNext = rnd(1.5, 4); } }
+      else if ((Z.kayNext -= dt) <= 0){ const dir = Math.random() < .5 ? 1 : -1; Z.kay = { dir, x: dir > 0 ? -30 : W + 10, y: reihe(1 + Math.floor(Math.random() * 2)) + 6 }; }
+      if (Z.fl > 0) Z.fl -= dt;
+      else if ((Z.flNext -= dt) <= 0){ Z.fl = rnd(.35, .7); Z.flNext = rnd(2.5, 5); }
       Z.zeit -= dt;
       const sek = Math.ceil(Z.zeit);
       if (sek <= 5 && sek < Z.tick){ Z.tick = sek; pieps(990, 0, .05, .04); }
@@ -198,7 +206,8 @@
       ort.bg();
       const offen = Z.ph === 'fund' || Z.ph === 'ende' || Z.ph === 'aus';
       for (const o of Z.objs){
-        const dx = o.wack > 0 ? Math.round(Math.sin(o.wack * 60) * 2) : 0;
+        const h = Z.hint, hinweisWack = o === Z.ziel && !offen && h.art === 'wackel' && hinweisDa(h, Z.rt);
+        const dx = o.wack > 0 ? Math.round(Math.sin(o.wack * 60) * 2) : hinweisWack ? Math.round(Math.sin(Z.rt * 50)) : 0;
         if (o === Z.ziel && offen){
           g.globalAlpha = .35; TYP[o.typ].f(o.x, o.y, o.w, o.h); g.globalAlpha = 1;
           const fx = clamp(o.x + o.w / 2 + 25, 54, W - 4), fy = o.y + o.h - 2;
@@ -206,10 +215,15 @@
           continue;
         }
         TYP[o.typ].f(o.x + dx, o.y, o.w, o.h);
-        if (o === Z.ziel) hinweis(o, Z.hint, Z.rt);
+        if (o.attr) ATTRAPPE[o.attr].f(o, o.aseite < 0, Z.rt + o.x * .1);
+        if (o === Z.ziel && Z.ph === 'such'){
+          hinweis(o, Z.hint, Z.rt);
+          if (Z.rt > Z.hint.hilfeAb) zzz(o.x + Math.round(o.w * .6), o.y - 4, Z.rt - Z.hint.hilfeAb, 3, false);
+        }
       }
       const k = Z.kay;
-      if (k && k.warte <= 0){ g.save(); g.translate(Math.round(k.x), reihe(1) + 8); g.scale(2, 2); kellnerKay(0, 0); g.restore(); }
+      if (k){ g.save(); g.translate(Math.round(k.x), k.y); g.scale(2, 2); kellnerKay(0, 0); g.restore(); }
+      if (Z.ph === 'such' && Z.fl > 0 && Math.floor(Z.fl * 14) % 2) px(0, 19, W, H, 'rgba(0,0,0,.88)');
       for (const s of Z.schwebe){
         const w = Math.max(...s.zeilen.map(l => tw(l))) + 6, h = s.zeilen.length * 9 + 3, sx = clamp(s.x, w / 2 + 1, W - w / 2 - 1);
         px(sx - w / 2, s.y - 2, w, h, 'rgba(0,0,0,.75)');
