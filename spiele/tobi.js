@@ -3,7 +3,20 @@
   const SPR = {
     tor: ['Tobi macht ihn. Wer sonst.', 'Plan A funktioniert.', 'Ball zu Tobi, Tor. Taktik aufgegangen.', 'Tobi trifft im Schlaf.', 'So einfach ist Fussball.'],
     fehl: ['Der steht nur zur Zierde da.', 'Plan B wäre auch Tobi gewesen.', 'Der Ball ist weg. Für immer.', 'Falscher Mann, richtige Idee.'],
-    wegi: ['Wegi nimmt die Ferse. Daneben.', 'Wegi probiert es elegant. Leider.'],
+    wer: {
+      'Wegi': ['Wegi nimmt die Ferse. Daneben.', 'Wegi probiert es elegant. Leider.'],
+      'Schüdi': ['Der Coach stoppt ihn mit dem Knie. Au.', 'Schüdi tanzt um den Ball herum.'],
+      'Bicka': ['Bicka erzählt zuerst einen Witz. Ball weg.', 'Bicka lacht. Der Gegner hat den Ball.'],
+      'Gery': ['Gery fotografiert den Ball erst einmal.', 'Gery findet den Pass architektonisch schwach.'],
+      'Klaus': ['Klaus prüft zuerst die Polizze.', 'Klaus hat die Brille nicht auf. Ball vorbei.'],
+      'Bensch': ['Bensch spielt zu gut. Keiner versteht es.', 'Der Legionär wartet auf Mitspieler. Vergeblich.'],
+      'Kay': ['Kay serviert ihn dem Gegner.', 'Kay balanciert den Ball. Aufs Tablett.'],
+      'Dronca': ['Dronca reagiert. Gleich. Moment noch.', 'Dronca nimmt ihn an. Morgen.'],
+      'Lux': ['Lux sagt nichts. Und tut nichts.', 'Lux startet den Ball neu.'],
+      'Dangl': ['Dangl hält die Rute. Nicht den Ball.', 'Dangl gibt dem Ball einen Spitznamen.'],
+      'Schmölli': ['Schmölli war da. Der Ball jetzt nicht mehr.', 'Schmölli stand eh schon dort. Wieso auch immer.'],
+      'Koch': ['Koch zieht voll durch. Ball in Amerika.', 'Koch gibt 180 Prozent. Der Ball platzt.'],
+    },
     aus: ['Ins Aus. Tobi schaut traurig.', 'Der Ball liegt jetzt beim Wirt.'],
   };
   let A;
@@ -11,9 +24,10 @@
   function aufstellung(){
     const n = 3 + Math.min(3, Math.floor(A.tore / 3)), tempo = Math.min(58, 24 + A.tore * 2.2);
     A.sp = [];
+    const namen = misch(Object.keys(SPR.wer));
     for (let i = 0; i <= n; i++){
       const w = rnd(0, 6.28);
-      A.sp.push({ x: rnd(20, W - 20), y: rnd(OBEN, UNTEN()), vx: Math.cos(w) * tempo, vy: Math.sin(w) * tempo * .6, tobi: i === 0, wegi: i === 1 });
+      A.sp.push({ x: rnd(20, W - 20), y: rnd(OBEN, UNTEN()), vx: Math.cos(w) * tempo, vy: Math.sin(w) * tempo * .6, tobi: i === 0, name: i === 0 ? 'Tobi' : namen[i - 1] });
     }
   }
   function neuerBall(){ A.ball = { x: BX, y: BY(), vx: 0, vy: 0 }; A.ph = 'ziel'; }
@@ -70,7 +84,7 @@
         if (s && s.tobi){ A.ph = 'schuss'; A.schuss = 0; A.sx = b.x; A.sy = b.y; snd.kick(); }
         else if (s){
           A.zeit -= 3; S.beben = .25; snd.fehler(); b.vx = (b.x < W / 2 ? -1 : 1) * 120; b.vy = 60;
-          pause('Fehlpass!', wahl(s.wegi ? SPR.wegi : SPR.fehl), false, 1.3);
+          pause('Fehlpass!', Math.random() < .75 ? wahl(SPR.wer[s.name]) : wahl(SPR.fehl), false, 1.5);
         } else if (b.y < TY + 2 || b.x < 2 || b.x > W - 2){
           A.zeit -= 2; snd.fehler(); pause('Ins Aus!', wahl(SPR.aus), false, 1.2);
         }
@@ -92,9 +106,9 @@
       const b = A.ball, tobi = A.sp[0];
       if (A.tore < 2 && A.ph === 'ziel') for (let i = 1; i <= 12; i++) px(lerp(b.x, tobi.x, i / 12), lerp(b.y, tobi.y - 9, i / 12), 1, 1, GELB);
       for (const s of A.sp.slice().sort((p, q) => p.y - q.y)){
-        figur(s.x, s.y, { blick: 'vorn', bein: 1 + Math.floor(S.t * 8 + s.x) % 2, haar: s.tobi ? '#2b2b2b' : s.wegi ? '#6b4a2b' : '#8d5524', mund: s.tobi ? 'froh' : '' });
+        figur(s.x, s.y, { blick: 'vorn', bein: 1 + Math.floor(S.t * 8 + s.x) % 2, haar: s.tobi ? '#2b2b2b' : aussehen(s.name).haar, mund: s.tobi ? 'froh' : '' });
         if (s.tobi){ px(s.x - 13, s.y - 37, 26, 11, GELB); text('Tobi', s.x, s.y - 35, 1, SCHWARZ, 'c'); }
-        else if (s.wegi) text('Wegi', s.x, s.y + 3, 1, WEISS, 'c');
+        else text(s.name, s.x, s.y + 3, 1, WEISS, 'c');
       }
       if (b.y > -10) ball(b.x, b.y, A.ph === 'schuss' && A.schuss > .5);
       const sek = Math.ceil(A.zeit);

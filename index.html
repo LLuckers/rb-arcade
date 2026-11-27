@@ -341,13 +341,13 @@ const S = { mode: 'kalt', t: 0, it: 0, tore: 0, leben: 3, serie: 0,
 /* Die Sammlung: weitere Spiele hier eintragen und bereit auf true stellen. */
 const PLUG = {};
 const SPIELE = [
-  { id: 'ferse', name: 'Fersenkönig', zeile: () => 'Bestwert ' + pad3(S.best.ferse), bereit: true,
-    figur: { blick: 'vorn', mund: 'froh', krone: true }, deko: (x, y) => ball(x + 55, y + 27, true),
-    start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
   { id: 'haubis', name: 'Haubis- Hotline', zeile: () => 'Bestwert ' + pad3(S.best.haubis), bereit: true,
     figur: { blick: 'vorn', hemd: '#1565c0', aermel: '#1565c0', haar: '#2b2b2b' },
     deko: (x, y) => { px(x + 52, y + 14, 7, 12, SCHWARZ); px(x + 53, y + 15, 5, 8, GELB); px(x + 52, y + 13, 7, 1, '#555'); },
     start: () => { S.spiel = 'haubis'; S.mode = 'haubisIntro'; S.iu = 0; S.iuVor = -1; S.teile = []; } },
+  { id: 'ferse', name: 'Fersenkönig', zeile: () => 'Bestwert ' + pad3(S.best.ferse), bereit: true,
+    figur: { blick: 'vorn', mund: 'froh', krone: true }, deko: (x, y) => ball(x + 55, y + 27, true),
+    start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
 ];
 /* Ein weiteres Spiel anmelden (siehe spiele.js). */
 function registriere(P){
@@ -1160,20 +1160,19 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (PLUG[S.mode]) PLUG[S.mode].taste(e.key, false); });
 document.addEventListener('visibilitychange', () => { zuletzt = performance.now(); });
 </script>
-<script src="spiele/tobi.js?v=4"></script>
-<script src="spiele/inventar.js?v=4"></script>
-<script src="spiele/rute.js?v=4"></script>
-<script src="spiele/coach.js?v=4"></script>
-<script src="spiele/sheriff.js?v=4"></script>
-<script src="spiele/legionaer.js?v=4"></script>
-<script src="spiele/capone.js?v=4"></script>
-<script src="spiele/brenner.js?v=4"></script>
-<script src="spiele/bobo.js?v=4"></script>
-<script src="spiele/imker.js?v=4"></script>
-<script src="spiele/admin.js?v=4"></script>
-<script src="spiele/hauptmieter.js?v=4"></script>
-<script src="spiele/zapf.js?v=4"></script>
-<script src="spiele/aura.js?v=4"></script>
-<script src="spiele/kevin.js?v=4"></script>
+<script src="spiele/tobi.js?v=6"></script>
+<script src="spiele/coach.js?v=6"></script>
+<script src="spiele/brenner.js?v=6"></script>
+<script src="spiele/imker.js?v=6"></script>
+<script src="spiele/sheriff.js?v=6"></script>
+<script src="spiele/capone.js?v=6"></script>
+<script src="spiele/legionaer.js?v=6"></script>
+<script src="spiele/bobo.js?v=6"></script>
+<script src="spiele/hauptmieter.js?v=6"></script>
+<script src="spiele/inventar.js?v=6"></script>
+<script src="spiele/admin.js?v=6"></script>
+<script src="spiele/rute.js?v=6"></script>
+<script src="spiele/zapf.js?v=6"></script>
+<script src="spiele/kevin.js?v=6"></script>
 </body>
 </html>
