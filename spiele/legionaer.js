@@ -24,7 +24,7 @@
     ['Kevin', 'Wer auch immer das ist.'],
   ];
   /* Seit der JHV 2026 (kurzfristig nach Graz einberufen) bekommt er es bei jedem Spiel zu spüren. */
-  const LISTE = ['Bicka', 'Gery', 'Klaus', 'Wegi', 'Schüdi', 'Kay', 'Dronca', 'Lux', 'Dangl', 'Schmölli', 'Koch', 'Tobi'];
+  const ANZAHL = 12;                           // so viele Haken hat die Mannschaft auf der Anwesenheitsliste (ohne Namen)
   const GRUPPE = ['Schad, dass du nicht da warst.', 'Es gab Schnitzel. Deins haben wir geteilt.', 'Wir haben ein Lied über dich gesungen.',
     'Dein Bier hat das Inventar getrunken.', 'Sogar Kevin war da. Du nicht.', 'Wie war es in Graz?', 'Auf deinem Sessel sass der Elefant.',
     'Leiwand wars. Danke der Nachfrage.', 'Am Foto sind alle drauf. Fast alle.', 'Nächstes Jahr holen wir dich ab.', 'Du hast die Sendung verpasst.',
@@ -183,7 +183,7 @@
       if (Z.ph === 'liste'){
         const vor = Z.lt; Z.lt += dt;
         const kreuzt = z => vor < z && Z.lt >= z;
-        for (let i = 0; i < LISTE.length; i++) if (kreuzt(T_HAKEN + i * D_HAKEN)) pieps(1100 + i * 30, 0, .02, .03);
+        for (let i = 0; i < ANZAHL; i++) if (kreuzt(T_HAKEN + i * D_HAKEN)) pieps(1100 + i * 30, 0, .02, .03);
         if (kreuzt(T_STEMPEL)){
           if (Z.fehlt){ pieps(120, 0, .2, .09, 55, 'square'); S.beben = .3; }
           else { pieps(784, 0, .07, .05); pieps(1175, .08, .14, .05); }
@@ -278,29 +278,32 @@
         if (Z.ansage){ const n = Z.ansage.zeilen.length; px(8, by, W - 16, n * 9 + 6, SCHWARZ); Z.ansage.zeilen.forEach((l, i) => text(l, W / 2, by + 4 + i * 9, 1, GELB, 'c')); }
         else if (Z.punkte < 2){ px(16, by, W - 32, 15, SCHWARZ); text(Z.halt ? 'Loslassen = umdrehen' : 'Halten = Jause holen', W / 2, by + 4, 1, GELB, 'c'); }
       }
-      if (Z.ph === 'liste'){                   // Anwesenheitsliste der JHV 2026: zwölf Haken und ein Stempel
-        const t = Z.lt, y0 = Math.round(H * .46 - 68), rot = '#d32f2f', gruen = '#2e7d32';
+      if (Z.ph === 'liste'){                   // Anwesenheitsliste der JHV 2026, ohne Namen: zwölf Haken für die Mannschaft, dann der Legionär
+        const t = Z.lt, y0 = Math.round(H * .46 - 62), rot = '#d32f2f', gruen = '#2e7d32', papier = '#fff8e1', mx = W / 2 - 1;
+        const haken = (x, y) => { px(x, y + 2, 2, 2, gruen); px(x + 2, y + 4, 2, 2, gruen); px(x + 4, y + 2, 2, 2, gruen); px(x + 6, y, 2, 2, gruen); };
+        const hinweis = (s2, f) => { const w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 126, w, 12, SCHWARZ); text(s2, W / 2, y0 + 129, 1, f, 'c'); };
         px(0, 32, W, H - 32, 'rgba(0,0,0,.55)');
-        px(12, y0 + 2, 158, 132, 'rgba(0,0,0,.5)'); px(10, y0, 158, 132, '#fff8e1'); px(10, y0, 158, 3, GELB);
-        text('JHV 2026', W / 2 - 1, y0 + 7, 2, SCHWARZ, 'c'); text('Anwesenheitsliste', W / 2 - 1, y0 + 24, 1, '#6d4c41', 'c');
+        px(12, y0 + 2, 158, 120, 'rgba(0,0,0,.5)'); px(10, y0, 158, 120, papier); px(10, y0, 158, 3, GELB);
+        text('JHV 2026', mx, y0 + 7, 2, SCHWARZ, 'c'); text('Anwesenheitsliste', mx, y0 + 24, 1, '#6d4c41', 'c');
         px(16, y0 + 34, 146, 1, '#bcaaa4');
-        LISTE.forEach((n, i) => {
-          const x = 18 + (i % 2) * 76, y = y0 + 39 + Math.floor(i / 2) * 10;
-          text(n, x, y, 1, SCHWARZ);
-          if (t >= T_HAKEN + i * D_HAKEN){ const hx = x + 56; px(hx, y + 3, 2, 2, gruen); px(hx + 2, y + 5, 2, 2, gruen); px(hx + 4, y + 3, 2, 2, gruen); px(hx + 6, y + 1, 2, 2, gruen); }
-        });
-        px(16, y0 + 101, 146, 1, '#bcaaa4');
-        text('Bensch', 18, y0 + 112, 1, SCHWARZ);
-        if (t < T_STEMPEL){ if (t > T_HAKEN + 12 * D_HAKEN) text('.'.repeat(1 + Math.floor(t * 6) % 3), 74, y0 + 112, 1, SCHWARZ); }
+        const da = clamp(Math.floor((t - T_HAKEN) / D_HAKEN) + 1, 0, ANZAHL);
+        text('Mannschaft', 18, y0 + 40, 1, SCHWARZ); text(da + ' von ' + ANZAHL, 161, y0 + 40, 1, SCHWARZ, 'r');
+        for (let i = 0; i < ANZAHL; i++){
+          const x = 17 + i * 12, y = y0 + 52;
+          px(x, y, 11, 11, '#bcaaa4'); px(x + 1, y + 1, 9, 9, papier);
+          if (i < da) haken(x + 1, y + 2);
+        }
+        px(16, y0 + 70, 146, 1, '#bcaaa4');
+        text('Der Legionär', mx, y0 + 77, 1, SCHWARZ, 'c');
+        if (t < T_STEMPEL){ if (da >= ANZAHL) text('.'.repeat(1 + Math.floor(t * 6) % 3), mx, y0 + 93, 1, SCHWARZ, 'c'); }
         else if (!Z.fehlt){
-          const hx = 74; px(hx, y0 + 115, 2, 2, gruen); px(hx + 2, y0 + 117, 2, 2, gruen); px(hx + 4, y0 + 115, 2, 2, gruen); px(hx + 6, y0 + 113, 2, 2, gruen);
-          text('Anwesend!', 122, y0 + 112, 1, gruen, 'c');
-          if (t > T_STEMPEL + .4 && Math.floor(S.t * 3) % 2){ const s2 = 'Tippen = Anpfiff', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, GELB, 'c'); }
+          haken(52, y0 + 93); text('Anwesend!', 96, y0 + 93, 1, gruen, 'c');
+          if (t > T_STEMPEL + .4 && Math.floor(S.t * 3) % 2) hinweis('Tippen = Anpfiff', GELB);
         } else {
           const gr = t - T_STEMPEL < .1 ? 4 : 0;
-          px(62 - gr, y0 + 104 - gr, 100 + gr * 2, 24 + gr * 2, rot); px(64 - gr, y0 + 106 - gr, 96 + gr * 2, 20 + gr * 2, '#fff8e1');
-          text('Entschuldigt', 112, y0 + 108, 1, rot, 'c'); text('(Graz)', 112, y0 + 117, 1, rot, 'c');
-          if (t > T_STEMPEL + .4){ const s2 = 'Heute kein Spiel', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, WEISS, 'c'); }
+          px(38 - gr, y0 + 87 - gr, 102 + gr * 2, 25 + gr * 2, rot); px(40 - gr, y0 + 89 - gr, 98 + gr * 2, 21 + gr * 2, papier);
+          text('Entschuldigt', mx, y0 + 91, 1, rot, 'c'); text('(Graz)', mx, y0 + 100, 1, rot, 'c');
+          if (t > T_STEMPEL + .4) hinweis('Heute kein Spiel', WEISS);
         }
       }
       if (Z.ph === 'klau' && Math.floor(S.t * 8) % 2){
