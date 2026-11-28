@@ -30,7 +30,7 @@
     'Leiwand wars. Danke der Nachfrage.', 'Am Foto sind alle drauf. Fast alle.', 'Nächstes Jahr holen wir dich ab.', 'Du hast die Sendung verpasst.',
     'Tobi hat für dich mitgetrunken.', 'Deine Runde steht noch aus.'];
   const GRUSS = ['Die Gruppe wünscht dir einen leiwanden Abend.', 'In Graz wäre das nicht passiert.', 'Die Rolle wurde nach Graz einberufen.'];
-  const T_HAKEN = .25, D_HAKEN = .11, T_STEMPEL = 2.0, T_LISTE_ENDE = 4.2;
+  const T_HAKEN = .25, D_HAKEN = .11, T_STEMPEL = 2.0;
   let nochmal = false;                         // "Nochmal" vom Abpfiff: dann ohne Liste
   const BALKEN = 1.15;                         // Sekunden pro Jause
   const RX = 90, RY = () => Math.round(H * .53);   // Kabelrolle (Mitte)
@@ -129,14 +129,6 @@
       wort: n => n === 1 ? 'Jause geholt' : 'Jausen geholt',
       teil: n => `Der Legionär: ${n} ${n === 1 ? 'Jause' : 'Jausen'} geholt, dann Kabel gstohln` },
     punkte: () => Z.punkte, dbg: () => Z,
-    /* Beim Öffnen aus dem Menü haut er manchmal ab (siehe unten). Nie zweimal hintereinander. */
-    vorStart(){
-      const zwang = location.hash === '#graz';
-      const weg = !grazZuletzt && (zwang || grazOhne >= GRAZ_SPAETESTENS || Math.random() < GRAZ_CHANCE);
-      grazZuletzt = weg; grazOhne = weg ? 0 : grazOhne + 1;
-      if (weg) starte(PLUG.graz);
-      return weg;
-    },
     hintergrund: () => { const ry = RY(); szene(ry); rolle(RX, ry); gross(RX, ry - 14, Object.assign({ blick: 'hinten', arme: 'hoch' }, BENSCH), 2); },
     introDauer: 2.4,
     intro(u){
@@ -163,13 +155,21 @@
       if (introKreuzt(1.5)) snd.fehler();
     },
     neu(){
-      Z = { punkte: 0, zeit: 0, halt: false, weg: false, dreh: 0, haltT: 0, balken: 0, magen: 1, zwang: 0,
+      /* Die Liste entscheidet: Bei einem Drittel der Starts aus dem Menü fehlt er (entschuldigt, Graz), dann wird nicht gespielt.
+         Nie zweimal hintereinander. Mit #graz in der Adresse fehlt er bei jedem zweiten Start. */
+      const fehlt = !nochmal && !grazZuletzt && (location.hash === '#graz' || Math.random() < GRAZ_CHANCE);
+      if (!nochmal) grazZuletzt = fehlt;
+      Z = { fehlt, punkte: 0, zeit: 0, halt: false, weg: false, dreh: 0, haltT: 0, balken: 0, magen: 1, zwang: 0,
             diebe: [], spawnT: 1.2, ph: nochmal ? 'spiel' : 'liste', lt: 0, pt: 0, umT: 9, taeter: null, dieb: null, schwebe: [], ansage: null,
             nachricht: null, nachT: rnd(6, 9), gruppe: misch(GRUPPE.slice()) };
       nochmal = false;
     },
     tipp(){
-      if (Z.ph === 'liste'){ if (Z.lt < T_STEMPEL) Z.lt = T_STEMPEL - .001; else if (Z.lt > T_STEMPEL + .4) Z.ph = 'spiel'; return; }
+      if (Z.ph === 'liste'){
+        if (Z.lt < T_STEMPEL) Z.lt = T_STEMPEL - .001;
+        else if (Z.lt > T_STEMPEL + .4){ if (Z.fehlt) starte(PLUG.graz); else Z.ph = 'spiel'; }
+        return;
+      }
       if (Z.ph === 'aufdeck'){ if (Z.pt > 1) Z.pt = 99; return; }
       if (Z.ph === 'spiel') Z.halt = true;
     },
@@ -184,8 +184,11 @@
         const vor = Z.lt; Z.lt += dt;
         const kreuzt = z => vor < z && Z.lt >= z;
         for (let i = 0; i < LISTE.length; i++) if (kreuzt(T_HAKEN + i * D_HAKEN)) pieps(1100 + i * 30, 0, .02, .03);
-        if (kreuzt(T_STEMPEL)){ pieps(120, 0, .2, .09, 55, 'square'); S.beben = .3; }
-        if (Z.lt >= T_LISTE_ENDE) Z.ph = 'spiel';
+        if (kreuzt(T_STEMPEL)){
+          if (Z.fehlt){ pieps(120, 0, .2, .09, 55, 'square'); S.beben = .3; }
+          else { pieps(784, 0, .07, .05); pieps(1175, .08, .14, .05); }
+        }
+        if (Z.lt >= T_STEMPEL + (Z.fehlt ? 1.7 : 1.1)){ if (Z.fehlt) starte(PLUG.graz); else Z.ph = 'spiel'; }
         return;
       }
       if (Z.ph === 'klau'){
@@ -245,7 +248,10 @@
       szene(ry);
       const obj = [];
       const o = Object.assign({}, BENSCH);
-      if (Z.ph === 'liste'){ o.blick = 'vorn'; o.mund = Z.lt >= T_STEMPEL ? 'traurig' : ''; o.kopf = Z.lt >= T_STEMPEL ? 2 : 0; }
+      if (Z.ph === 'liste'){
+        const fix = Z.lt >= T_STEMPEL; o.blick = 'vorn';
+        if (fix && Z.fehlt){ o.mund = 'traurig'; o.kopf = 2; } else if (fix){ o.mund = 'froh'; o.arme = 'hoch'; }
+      }
       else if (Z.ph !== 'spiel'){ o.blick = 'vorn'; o.arme = 'breit'; o.mund = 'traurig'; }
       else if (Z.weg){ o.blick = 'hinten'; o.arme = Z.halt ? 'hoch' : ''; o.kopf = Z.halt ? Math.floor(S.t * 6) % 2 : 0; }
       else { o.blick = 'vorn'; o.arme = Z.umT < .35 ? 'breit' : ''; }
@@ -286,11 +292,15 @@
         px(16, y0 + 101, 146, 1, '#bcaaa4');
         text('Bensch', 18, y0 + 112, 1, SCHWARZ);
         if (t < T_STEMPEL){ if (t > T_HAKEN + 12 * D_HAKEN) text('.'.repeat(1 + Math.floor(t * 6) % 3), 74, y0 + 112, 1, SCHWARZ); }
-        else {
+        else if (!Z.fehlt){
+          const hx = 74; px(hx, y0 + 115, 2, 2, gruen); px(hx + 2, y0 + 117, 2, 2, gruen); px(hx + 4, y0 + 115, 2, 2, gruen); px(hx + 6, y0 + 113, 2, 2, gruen);
+          text('Anwesend!', 122, y0 + 112, 1, gruen, 'c');
+          if (t > T_STEMPEL + .4 && Math.floor(S.t * 3) % 2){ const s2 = 'Tippen = Anpfiff', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, GELB, 'c'); }
+        } else {
           const gr = t - T_STEMPEL < .1 ? 4 : 0;
           px(62 - gr, y0 + 104 - gr, 100 + gr * 2, 24 + gr * 2, rot); px(64 - gr, y0 + 106 - gr, 96 + gr * 2, 20 + gr * 2, '#fff8e1');
           text('Entschuldigt', 112, y0 + 108, 1, rot, 'c'); text('(Graz)', 112, y0 + 117, 1, rot, 'c');
-          if (t > T_STEMPEL + .4 && Math.floor(S.t * 3) % 2){ const s2 = 'Tippen = Anpfiff', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, GELB, 'c'); }
+          if (t > T_STEMPEL + .4){ const s2 = 'Heute kein Spiel', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, WEISS, 'c'); }
         }
       }
       if (Z.ph === 'klau' && Math.floor(S.t * 8) % 2){
@@ -310,11 +320,9 @@
     },
   });
 
-  /* ---- Abgehauen: Bei etwa jedem dritten Öffnen aus dem Menü (spätestens beim vierten) wird der Legionär kurzfristig nach Graz einberufen.
-     Er rennt aus dem Bild, gespielt wird nicht, es bleibt nur der Weg zurück ins Menü. Beim nächsten Öffnen ist er sicher da.
-     Zum Ansehen: Seite mit #graz aufrufen, dann haut er bei jedem zweiten Öffnen ab. ---- */
-  const GRAZ_CHANCE = .4, GRAZ_SPAETESTENS = 3;   // 40 % pro Öffnen, nach drei normalen Öffnungen sicher. Nie zweimal hintereinander: im Schnitt jedes dritte Mal
-  let grazOhne = 0;                                // so oft war er seit dem letzten Abhauen da
+  /* ---- Abgehauen: Steht er auf der Anwesenheitsliste als entschuldigt (siehe neu()), läuft danach diese Szene:
+     Er rennt aus dem Bild, gespielt wird nicht, es bleibt nur der Weg zurück ins Menü. Beim nächsten Start ist er sicher da. ---- */
+  const GRAZ_CHANCE = .5;   // weil er nie zweimal hintereinander fehlt, ergibt das genau ein Drittel der Starts
   /* [sein Ruf, sein Abschied, Text auf der Tafel] */
   const GRAZ = [
     ['Ich muss nach Graz!', 'Leiwanden Abend noch!', 'Der Legionär wurde kurzfristig nach Graz einberufen. Er wünscht einen leiwanden Abend.'],

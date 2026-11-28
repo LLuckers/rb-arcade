@@ -1304,7 +1304,7 @@ function bild(ts){
   }
   else if (S.mode === 'haubisTitel') zeichneHaubisTitel();
   else if (S.mode === 'haubis'){ updateHaubis(dt); if (S.mode === 'haubis'){ zeichneHaubis(); teilchen(dt); } else zeichneOver(); }
-  else if (PLUG[S.mode]){ const P = PLUG[S.mode]; P.update(dt); if (S.mode === P.id){ P.zeichne(); teilchen(dt); } else zeichneOver(); }
+  else if (PLUG[S.mode]){ const P = PLUG[S.mode]; P.update(dt); if (S.mode === P.id){ P.zeichne(); teilchen(dt); } else if (S.mode === 'over') zeichneOver(); else if (PLUG[S.mode]) PLUG[S.mode].zeichne(); }
   else if (S.mode.endsWith('Intro') && introVon(S.mode.slice(0, -5))){ spielIntro(introVon(S.mode.slice(0, -5)), dt); teilchen(dt); }
   else if (S.mode.endsWith('Titel') && PLUG[S.mode.slice(0, -5)]) titelSchirm(PLUG[S.mode.slice(0, -5)]);
   else if (S.mode === 'aufgabe') zeichneAufgabe();
@@ -1382,7 +1382,7 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/imker.js?v=6"></script>
 <script src="spiele/sheriff.js?v=6"></script>
 <script src="spiele/capone.js?v=6"></script>
-<script src="spiele/legionaer.js?v=9"></script>
+<script src="spiele/legionaer.js?v=10"></script>
 <script src="spiele/bobo.js?v=6"></script>
 <script src="spiele/hauptmieter.js?v=6"></script>
 <script src="spiele/inventar.js?v=7"></script>
