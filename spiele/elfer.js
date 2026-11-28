@@ -127,17 +127,23 @@
       parade: ['Karl hat eine Vollkasko. Gehalten!', 'Schaden abgelehnt!', 'Klaus prüft die Polizze. Kein Tor drin.', 'Die Biene tröstet ihn schon.'],
       vorbei: ['Ohne Brille ins Nachbardorf.', 'Klaus sieht das Tor nicht. Das Tor ihn auch nicht.', 'Ball weg. Klaus verkauft ihm eine Polizze.'] },
 
-    { ruf: 'Bensch', spitz: 'Der Legionär', look: { hemd: '#263f8a', aermel: '#f57c00', haar: '#3b2a1a' },
-      /* Der einzige Profi: schaut deutlich in ein Eck und schießt hart ins andere. */
-      plan: (f, q) => { const schau = zufallZ(false), b0 = .8, b1 = b0 + Math.max(.4, .7 * q); return { schau, z: gegen(schau), b0, b1, kick: b1 + .5, hoch: halb(), art: 'tor', fl: Math.max(.38, .56 / f) }; },
-      bild: (tt, P) => {
-        const l = tt > P.b1 + .05 ? lauf(tt, P.b1 + .05, P.kick, SPX + 6, SPY() - 9) : lauf(tt, .1, .7, 134, SY() - 28, SPX + 6, SPY() - 9);
-        const schaut = tt > P.b0 && tt < P.b1 + .05;
-        return { x: l.x, y: l.y, sp: schaut && P.schau === 'L', o: { bein: l.bein, blick: schaut ? 'seite' : 'vorn' } };
+    { ruf: 'Bensch', spitz: 'Der Legionär', ort: ' (aus Graz)', look: { hemd: '#263f8a', aermel: '#f57c00', haar: '#3b2a1a' },
+      /* Kurzfristig nach Graz einberufen: Am Punkt steht nur ein Schild. Der Ball kommt von weit oben aus einer Ecke
+         hereingeflogen (Ruf: Aus Graz!) und fliegt quer durchs Bild ins andere Eck. Er ist lang unterwegs, also nicht zu früh hechten. */
+      plan: (f, q) => {
+        const von = zufallZ(false), b0 = .7, kick = b0 + Math.max(.45, .8 * q);
+        return { von, z: gegen(von), b0, kick, hoch: halb(), art: 'tor', ax: von === 'L' ? -6 : W + 6, ay: 12, fl: Math.max(.6, .95 / f),
+          ev: [{ t: b0, f: () => pieps(1500, 0, .5, .03, 500, 'sine') }] };
       },
-      extra: (tt, P, f) => { if (tt > P.b0 + .1 && tt < P.b1) for (let i = 1; i <= 4; i++) px(lerp(f.x, XZ[P.schau], i / 6), lerp(f.y - 42, GT() + 10, i / 6), 2, 2, GELB); },
-      tor: ['Profi halt. Schaut links, schießt rechts.', 'Der Legionär hat Karl verkabelt.', 'Kampfmannschaft gegen Hobbytormann. Eh klar.', 'Bensch räumt danach noch den Strafraum auf.'],
-      parade: ['Karl kennt den Trick! Bensch sucht die Kabelrolle.', 'Der Profi ist durchschaut.', 'Bensch nickt. Ordentlich gehalten.', 'Gehalten! Die Kampfmannschaft schaut weg.'] },
+      bild: () => ({ x: -90, y: SPY(), o: {} }),
+      schild: () => {
+        const x = SPX + 14, y = SPY();
+        px(x, y - 22, 2, 22, '#6d4c41'); px(x - 23, y - 35, 48, 13, SCHWARZ); px(x - 22, y - 34, 46, 11, WEISS);
+        text('in Graz', x + 1, y - 32, 1, SCHWARZ, 'c');
+      },
+      extra: (tt, P) => { if (tt > P.b0 && tt < P.kick + .3) blase(P.von === 'L' ? 32 : W - 32, 24, 'Aus Graz!'); },
+      tor: ['Schuss aus Graz. Der Ball war pünktlicher als er.', 'Aus 200 Kilometern ins Eck. Profi halt.', 'Bensch trifft aus Graz. Anwesend war nur der Ball.', 'Einberufen und trotzdem getroffen.'],
+      parade: ['Gehalten! Der Ball war länger unterwegs als er zur Feier.', 'Karl hält. Schöne Grüße nach Graz.', 'Zurück an den Absender. Der sitzt in Graz.', 'Gehalten! Karl wünscht einen leiwanden Abend.'] },
 
     { ruf: 'Kay', spitz: 'Der Hauptmieter', look: { hemd: WEISS, aermel: WEISS, haar: '#2b2b2b' },
       /* Kommt mit Tablett. Der Ball hat Effet: erst Richtung Mitte, spät biegt er ab, und zwar immer zur Tablett-Seite. */
@@ -291,7 +297,7 @@
     karlFigur(x, y, rot, o);
   }
   function ballPos(P, p){
-    const sx = 90, sy = SY(), gl = GL(), gt = GT();
+    const fern = P.ax != null, sx = fern ? P.ax : 90, sy = fern ? P.ay : SY(), gl = GL(), gt = GT();   // fern: Der Ball kommt von ausserhalb (Schuss aus Graz)
     let tx, ty;
     if (P.art === 'tor'){ tx = XZ[P.z]; ty = P.hoch ? gt + 14 : gl - 8; }
     else if (P.art === 'neben'){ tx = P.z === 'L' ? 2 : W - 2; ty = P.hoch ? gt + 18 : gl - 12; }
@@ -338,7 +344,7 @@
     px(x + 4, y, W - 8, h, SCHWARZ); px(x + 4, y, W - 8, 2, GELB); px(x + 4, y + h - 2, W - 8, 2, GELB);
     text('Es tritt an:', x + W / 2, y + 5, 1, WEISS, 'c');
     zeilen.forEach((l, i) => text(l, x + W / 2, y + 15 + i * (gr * 8 + 2), gr, GELB, 'c'));
-    text(L.ruf, x + W / 2, y + h - 11, 1, '#bdbdbd', 'c');
+    text(L.ruf + (L.ort || ''), x + W / 2, y + h - 11, 1, '#bdbdbd', 'c');
   }
   function drittel(){
     const gt = GT(), gl = GL();
@@ -487,7 +493,8 @@
       platz();
       if (L.ruf === 'Dangl' && P.sonntag && tt > P.s0 && Z.ph !== 'ansage') sonne();
       const f = Z.ph !== 'ansage' || L.frueh ? schuetze() : null;
-      if (vor) ball(90, SY(), true);
+      if (L.schild) L.schild();
+      if (vor || P.ax != null) ball(90, SY(), true);
       karl(Z.ph === 'ansage' ? null : Z.k, tt, P.hoch);   // Hechthöhe nur fürs Auge
       netz(S.t - Z.netzT < .4 ? Math.round(Math.sin(S.t * 60) * 2) : 0);
       if (!vor){

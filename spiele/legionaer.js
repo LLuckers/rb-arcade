@@ -23,6 +23,15 @@
     ['der Scheiben-Sheriff', 'Mit Vollgas.'],
     ['Kevin', 'Wer auch immer das ist.'],
   ];
+  /* Seit der JHV 2026 (kurzfristig nach Graz einberufen) bekommt er es bei jedem Spiel zu spüren. */
+  const LISTE = ['Bicka', 'Gery', 'Klaus', 'Wegi', 'Schüdi', 'Kay', 'Dronca', 'Lux', 'Dangl', 'Schmölli', 'Koch', 'Tobi'];
+  const GRUPPE = ['Schad, dass du nicht da warst.', 'Es gab Schnitzel. Deins haben wir geteilt.', 'Wir haben ein Lied über dich gesungen.',
+    'Dein Bier hat das Inventar getrunken.', 'Sogar Kevin war da. Du nicht.', 'Wie war es in Graz?', 'Auf deinem Sessel sass der Elefant.',
+    'Leiwand wars. Danke der Nachfrage.', 'Am Foto sind alle drauf. Fast alle.', 'Nächstes Jahr holen wir dich ab.', 'Du hast die Sendung verpasst.',
+    'Tobi hat für dich mitgetrunken.', 'Deine Runde steht noch aus.'];
+  const GRUSS = ['Die Gruppe wünscht dir einen leiwanden Abend.', 'In Graz wäre das nicht passiert.', 'Die Rolle wurde nach Graz einberufen.'];
+  const T_HAKEN = .25, D_HAKEN = .11, T_STEMPEL = 2.0, T_LISTE_ENDE = 4.2;
+  let nochmal = false;                         // "Nochmal" vom Abpfiff: dann ohne Liste
   const BALKEN = 1.15;                         // Sekunden pro Jause
   const RX = 90, RY = () => Math.round(H * .53);   // Kabelrolle (Mitte)
   const BENSCH = { hemd: '#263f8a', aermel: '#f57c00', haar: '#3b2a1a' };
@@ -101,7 +110,7 @@
   function klau(d){
     Z.ph = 'klau'; Z.pt = 0; Z.dieb = d; Z.halt = false; Z.ansage = null; Z.schwebe = [];
     let i; do i = Math.floor(Math.random() * TAETER.length); while (i === letzter); letzter = i;
-    Z.taeter = TAETER[i];
+    Z.taeter = TAETER[i]; Z.nachricht = null;
     S.beben = .4; snd.fehler();
   }
 
@@ -110,7 +119,7 @@
     hilfe: ['Finger halten = Jause holen', 'Loslassen = umdrehen.', 'Dann erstarren die Diebe.', 'Rolle weg = aus.'],
     figur: Object.assign({ blick: 'vorn' }, BENSCH),
     deko: (x, y) => { rolle(x + 64, y + 22); px(x + 12, y + 25, 8, 5, '#d9a441'); px(x + 13, y + 24, 6, 1, '#d9a441'); },
-    info: { key: 'rbarcade-legionaer-best', titel: 'Gstohln!',
+    info: { key: 'rbarcade-legionaer-best', titel: 'Gstohln!', neu: () => { nochmal = true; starte(PLUG.legionaer); },
       raenge: [[25, 'Der Legionär', 'Volle Jause, Rolle bewacht. So geht Kampfmannschaft.'],
                [18, 'Meisterbetrieb', 'Satt und fast ordentlich. Fast.'],
                [12, 'Geselle', 'Die Semmeln waren es wert. Die Rolle nicht.'],
@@ -153,9 +162,12 @@
     },
     neu(){
       Z = { punkte: 0, zeit: 0, halt: false, weg: false, dreh: 0, haltT: 0, balken: 0, magen: 1, zwang: 0,
-            diebe: [], spawnT: 1.2, ph: 'spiel', pt: 0, umT: 9, taeter: null, dieb: null, schwebe: [], ansage: null };
+            diebe: [], spawnT: 1.2, ph: nochmal ? 'spiel' : 'liste', lt: 0, pt: 0, umT: 9, taeter: null, dieb: null, schwebe: [], ansage: null,
+            nachricht: null, nachT: rnd(6, 9), gruppe: misch(GRUPPE.slice()) };
+      nochmal = false;
     },
     tipp(){
+      if (Z.ph === 'liste'){ if (Z.lt < T_STEMPEL) Z.lt = T_STEMPEL - .001; else if (Z.lt > T_STEMPEL + .4) Z.ph = 'spiel'; return; }
       if (Z.ph === 'aufdeck'){ if (Z.pt > 1) Z.pt = 99; return; }
       if (Z.ph === 'spiel') Z.halt = true;
     },
@@ -164,12 +176,21 @@
       for (const s of Z.schwebe){ s.y -= 16 * dt; s.t -= dt; }
       Z.schwebe = Z.schwebe.filter(s => s.t > 0);
       if (Z.ansage && (Z.ansage.t -= dt) <= 0) Z.ansage = null;
+      if (Z.nachricht && (Z.nachricht.t -= dt) <= 0) Z.nachricht = null;
       const ry = RY();
+      if (Z.ph === 'liste'){
+        const vor = Z.lt; Z.lt += dt;
+        const kreuzt = z => vor < z && Z.lt >= z;
+        for (let i = 0; i < LISTE.length; i++) if (kreuzt(T_HAKEN + i * D_HAKEN)) pieps(1100 + i * 30, 0, .02, .03);
+        if (kreuzt(T_STEMPEL)){ pieps(120, 0, .2, .09, 55, 'square'); S.beben = .3; }
+        if (Z.lt >= T_LISTE_ENDE) Z.ph = 'spiel';
+        return;
+      }
       if (Z.ph === 'klau'){
         Z.pt += dt; Z.dieb.d += 120 * dt;
         if (Z.pt > 1.9){
           Z.ph = 'aufdeck'; Z.pt = 0; snd.klingel();
-          S.msg = { kopf: 'Der Täter', zeilen: umbruch(`Es war ${Z.taeter[0]}. ${Z.taeter[1]}`, 26) };
+          S.msg = { kopf: 'Der Täter', zeilen: umbruch(`Es war ${Z.taeter[0]}. ${Z.taeter[1]}`, 26).concat([''], umbruch(wahl(GRUSS), 26)) };
         }
         return;
       }
@@ -200,6 +221,12 @@
         Z.magen -= dt / Math.max(3, 6.5 - Z.zeit * .08);
         if (Z.magen <= 0){ Z.magen = .45; Z.zwang = .9; ansage(wahl(SPR.hunger)); pieps(110, 0, .25, .06, 70, 'sawtooth'); }
       }
+      Z.nachT -= dt;
+      if (Z.nachT <= 0){
+        Z.nachT = rnd(9, 14); if (!Z.gruppe.length) Z.gruppe = misch(GRUPPE.slice());
+        Z.nachricht = { zeilen: umbruch(Z.gruppe.pop(), 26).slice(0, 2), t: 3.6, d: 3.6 };
+        pieps(988, 0, .05, .03, 0, 'sine'); pieps(1319, .07, .09, .03, 0, 'sine');
+      }
       Z.spawnT -= dt;
       if (Z.spawnT <= 0 && Z.diebe.length < Math.min(6, 1 + Math.floor(Z.zeit / 7))){
         spawn(); Z.spawnT = Math.max(.8, 2.6 - Z.zeit * .05) * rnd(.8, 1.2);
@@ -216,17 +243,23 @@
       szene(ry);
       const obj = [];
       const o = Object.assign({}, BENSCH);
-      if (Z.ph !== 'spiel'){ o.blick = 'vorn'; o.arme = 'breit'; o.mund = 'traurig'; }
+      if (Z.ph === 'liste'){ o.blick = 'vorn'; o.mund = Z.lt >= T_STEMPEL ? 'traurig' : ''; o.kopf = Z.lt >= T_STEMPEL ? 2 : 0; }
+      else if (Z.ph !== 'spiel'){ o.blick = 'vorn'; o.arme = 'breit'; o.mund = 'traurig'; }
       else if (Z.weg){ o.blick = 'hinten'; o.arme = Z.halt ? 'hoch' : ''; o.kopf = Z.halt ? Math.floor(S.t * 6) % 2 : 0; }
       else { o.blick = 'vorn'; o.arme = Z.umT < .35 ? 'breit' : ''; }
       obj.push({ y: ry - 14, f: () => gross(RX, ry - 14, o, 2) });
-      if (Z.ph === 'spiel') obj.push({ y: ry + 8, f: () => rolle(RX, ry) });
+      if (Z.ph === 'spiel' || Z.ph === 'liste') obj.push({ y: ry + 8, f: () => rolle(RX, ry) });
       for (const d of Z.diebe) if (d !== Z.dieb || Z.ph === 'klau') obj.push({ y: lage(d, ry).y, f: () => dieb(d, ry) });
       obj.sort((a, b) => a.y - b.y).forEach(q => q.f());
       if (Z.ph === 'spiel' && !Z.weg && Z.umT < .6) blase('He!', RX + 14, ry - 76);
       else if (Z.ph === 'spiel' && !Z.weg && Z.halt && Z.dreh > 0) blase('...', RX + 14, ry - 76);
-      else if (Z.ph !== 'spiel') blase('Hallo?!', RX + 14, ry - 76);
+      else if (Z.ph !== 'spiel' && Z.ph !== 'liste') blase('Hallo?!', RX + 14, ry - 76);
       for (const s of Z.schwebe){ const w = tw(s.s) + 4; px(s.x - w / 2, s.y - 2, w, 11, 'rgba(0,0,0,.6)'); text(s.s, s.x, s.y, 1, GELB, 'c'); }
+      if (Z.nachricht && Z.ph === 'spiel'){    // Nachricht aus der Gruppe, rutscht unter der Kopfzeile heraus
+        const n = Z.nachricht, h = 14 + n.zeilen.length * 9, y = Math.round(lerp(34 - h, 34, fall((n.d - n.t) / .25)));
+        px(6, y, W - 12, h, '#1f2c33'); px(6, y, 3, h, '#25d366');
+        text('RB-Gruppe', 13, y + 3, 1, '#25d366'); n.zeilen.forEach((l, i) => text(l, 13, y + 12 + i * 9, 1, WEISS));
+      }
       kopfzeile('Jause', pad3(Z.punkte), '');
       px(0, 19, W, 13, 'rgba(0,0,0,.6)');
       const leer = Z.magen < .3, blink = Math.floor(S.t * 6) % 2;
@@ -236,6 +269,27 @@
         const by = H - 52;
         if (Z.ansage){ const n = Z.ansage.zeilen.length; px(8, by, W - 16, n * 9 + 6, SCHWARZ); Z.ansage.zeilen.forEach((l, i) => text(l, W / 2, by + 4 + i * 9, 1, GELB, 'c')); }
         else if (Z.punkte < 2){ px(16, by, W - 32, 15, SCHWARZ); text(Z.halt ? 'Loslassen = umdrehen' : 'Halten = Jause holen', W / 2, by + 4, 1, GELB, 'c'); }
+      }
+      if (Z.ph === 'liste'){                   // Anwesenheitsliste der JHV 2026: zwölf Haken und ein Stempel
+        const t = Z.lt, y0 = Math.round(H * .46 - 68), rot = '#d32f2f', gruen = '#2e7d32';
+        px(0, 32, W, H - 32, 'rgba(0,0,0,.55)');
+        px(12, y0 + 2, 158, 132, 'rgba(0,0,0,.5)'); px(10, y0, 158, 132, '#fff8e1'); px(10, y0, 158, 3, GELB);
+        text('JHV 2026', W / 2 - 1, y0 + 7, 2, SCHWARZ, 'c'); text('Anwesenheitsliste', W / 2 - 1, y0 + 24, 1, '#6d4c41', 'c');
+        px(16, y0 + 34, 146, 1, '#bcaaa4');
+        LISTE.forEach((n, i) => {
+          const x = 18 + (i % 2) * 76, y = y0 + 39 + Math.floor(i / 2) * 10;
+          text(n, x, y, 1, SCHWARZ);
+          if (t >= T_HAKEN + i * D_HAKEN){ const hx = x + 56; px(hx, y + 3, 2, 2, gruen); px(hx + 2, y + 5, 2, 2, gruen); px(hx + 4, y + 3, 2, 2, gruen); px(hx + 6, y + 1, 2, 2, gruen); }
+        });
+        px(16, y0 + 101, 146, 1, '#bcaaa4');
+        text('Bensch', 18, y0 + 112, 1, SCHWARZ);
+        if (t < T_STEMPEL){ if (t > T_HAKEN + 12 * D_HAKEN) text('.'.repeat(1 + Math.floor(t * 6) % 3), 74, y0 + 112, 1, SCHWARZ); }
+        else {
+          const gr = t - T_STEMPEL < .1 ? 4 : 0;
+          px(62 - gr, y0 + 104 - gr, 100 + gr * 2, 24 + gr * 2, rot); px(64 - gr, y0 + 106 - gr, 96 + gr * 2, 20 + gr * 2, '#fff8e1');
+          text('Entschuldigt', 112, y0 + 108, 1, rot, 'c'); text('(Graz)', 112, y0 + 117, 1, rot, 'c');
+          if (t > T_STEMPEL + .4 && Math.floor(S.t * 3) % 2){ const s2 = 'Tippen = Anpfiff', w = tw(s2) + 8; px(W / 2 - w / 2, y0 + 138, w, 12, SCHWARZ); text(s2, W / 2, y0 + 141, 1, GELB, 'c'); }
+        }
       }
       if (Z.ph === 'klau' && Math.floor(S.t * 8) % 2){
         px(0, ry - 132, W, 56, 'rgba(0,0,0,.6)');

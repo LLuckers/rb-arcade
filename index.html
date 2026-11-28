@@ -99,7 +99,8 @@ const AUSREDE = [
    'stand falsch', 'war noch kalt', 'war zu stark', 'hat gewirkt', 'war fettig', 'war müde', 'hat abgelenkt', 'ist abgestürzt'],
   ['und Tobi war nicht da', 'und das Knie zwickt', 'und Training war abgesagt', 'und Wegi hat zugeschaut', 'und es war zu früh',
    'und der Bicka zahlt eh', 'und Schüdi sagt das auch', 'und überhaupt', 'und ich war beim Fritz', 'und das war Absicht',
-   'und Schmöli war schuld', 'und das zählt nicht', 'und Klaus hat geraucht', 'und Kevin war auch da'],
+   'und Schmöli war schuld', 'und das zählt nicht', 'und Klaus hat geraucht', 'und Kevin war auch da',
+   'und ich war einberufen', 'und Bensch war in Graz'],
 ];
 
 /* Dangl (der Rutenhalter) vergibt nach jedem Abpfiff einen Spitznamen. Höchstens 24 Zeichen.
@@ -117,7 +118,7 @@ const DANGL_JE = {
   imker: ['Drohne vom Imker', 'Kleingedrucktes', 'Selbstbehalt'],
   sheriff: ['Hilfssheriff', 'Fehlwurf', 'Frisbee vom Flohmarkt'],
   capone: ['Zeitlupe', 'Kleiner Fisch', 'Pate vom Parkplatz'],
-  legionaer: ['Leihspieler', 'Kabelsalat', 'Jausengegner'],
+  legionaer: ['Leihspieler', 'Kabelsalat', 'Jausengegner', 'Der Einberufene', 'Graz-Tourist', 'Entschuldigt'],
   bobo: ['Bobo-Lehrbub', 'Hafermilch-Hansl', 'Baustelle'],
   hauptmieter: ['Untermieter', 'Zwischenmieter', 'Tablett-Lehrling'],
   inventar: ['Leergut', 'Fundsache', 'Dekoration'],
@@ -133,7 +134,7 @@ const DANGL_JE = {
 const AUFGABE = ['Muss dringend aufs Klo', 'Akku ist gleich leer', 'Der Wirt ruft schon', 'Das Knie zwickt', 'Mein Bier wird warm',
   'Der Chef schaut zu', 'Daumen verkrampft', 'Das Spiel ist kaputt', 'War nur zum Aufwärmen', 'Ich lass euch gewinnen',
   'Mama ruft gerade an', 'Training ist eh abgesagt', 'Bildschirm zu klein', 'Hab was im Auge', 'Muss den Ofen einheizen',
-  'Die Semmel wird kalt', 'Spar ich mir fürs Turnier', 'Tobi soll das machen'];
+  'Die Semmel wird kalt', 'Spar ich mir fürs Turnier', 'Tobi soll das machen', 'Bin nach Graz einberufen'];
 
 /* =====================================================================
    HAUBIS-HOTLINE – Anrufer und ihre Ausreden.
@@ -180,6 +181,7 @@ const ANRUFER = [
     ["Ich hab heute Match mit der Kampfmannschaft.", "Bei uns bist du der Star", "Sag dort ab", "Die verlieren auch ohne dich", "Spiel beide Spiele", "Star? Einmal im Leben. Ich komm.", "Beide? Ich bin ja kein Profi. Oh."],
     ["Vom Yspertal ist das eine Weltreise.", "Kilometergeld gibt es in Bier", "Zieh näher her", "Fahr schneller", "Wir holen dich ab", "Bier pro Kilometer? Ich fahr einen Umweg.", "Bis ihr da seid, ist Winter."],
     ["Mir haben sie die Kabelrolle gestohlen.", "Der Dieb spielt sicher beim Gegner", "Das warst du selber", "Kauf dir eine neue", "Wir helfen dir nachher suchen", "Beim Gegner? Den schnapp ich mir!", "Nachher ist die längst verkauft."],
+    ["Bin kurzfristig nach Graz einberufen.", "Karl kam auch aus 45 Minuten", "Dann spielen wir in Graz", "Sag denen ab", "Dann einen leiwanden Abend!", "Karl? Dann fahr ich jetzt los.", "Danke, euch auch! (Aufgelegt.)"],
     ["Ich muss noch duschen. Zum zweiten Mal.", "Am Platz gibt es drei Duschen", "Einmal reicht", "Dusch dich nachher", "Wir warten auf dich", "Drei Duschen? Traumhaft.", "Warten? Das dauert bei mir."],
   ] },
   { n: "Kay", a: [
@@ -1380,14 +1382,14 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/imker.js?v=6"></script>
 <script src="spiele/sheriff.js?v=6"></script>
 <script src="spiele/capone.js?v=6"></script>
-<script src="spiele/legionaer.js?v=7"></script>
+<script src="spiele/legionaer.js?v=8"></script>
 <script src="spiele/bobo.js?v=6"></script>
 <script src="spiele/hauptmieter.js?v=6"></script>
 <script src="spiele/inventar.js?v=7"></script>
 <script src="spiele/admin.js?v=9"></script>
 <script src="spiele/rute.js?v=7"></script>
 <script src="spiele/zapf.js?v=6"></script>
-<script src="spiele/elfer.js?v=2"></script>
+<script src="spiele/elfer.js?v=3"></script>
 <script src="spiele/foto.js?v=1"></script>
 <script src="spiele/groel.js?v=3"></script>
 <script src="spiele/kevin.js?v=6"></script>
