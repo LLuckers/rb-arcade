@@ -350,7 +350,8 @@ const SPIELE = [
     start: () => { S.mode = 'intro'; S.introTeil = 'spiel'; S.it = 1.5; S.introEv = 0; S.teile = []; } },
 ];
 /* Reihenfolge der Kacheln. Was hier fehlt, landet vor der versteckten Kachel. */
-const REIHE = ['haubis', 'elfer', 'foto', 'ferse', 'tobi', 'coach', 'brenner', 'imker', 'sheriff', 'capone', 'legionaer', 'bobo', 'hauptmieter', 'inventar', 'admin', 'rute', 'zapf', 'groel'];
+const REIHE = ['haubis', 'elfer', 'foto', 'ferse', 'tobi', 'coach', 'brenner', 'imker', 'sheriff', 'capone', 'legionaer', 'bobo', 'hauptmieter', 'inventar', 'admin', 'rute', 'zapf'];
+const BONUS = [];      // Extras, die nicht als Kachel im Menü stehen (z. B. der Musik-Bonus am Start)
 const reihePlatz = id => id === 'kevin' ? 999 : REIHE.indexOf(id) < 0 ? 998 : REIHE.indexOf(id);
 /* Ein weiteres Spiel anmelden (eine Datei pro Spiel in spiele/). */
 function registriere(P){
@@ -358,7 +359,7 @@ function registriere(P){
   if (!P.taste) P.taste = (k, unten) => { if (k === ' ' || k === 'Enter'){ if (unten) P.tipp(null); else if (P.los) P.los(null); } };
   INFO[P.id] = Object.assign({ neu: () => starte(P), szene: () => P.zeichne() }, P.info);
   S.best[P.id] = parseInt(lies(P.info.key, '0'), 10) || 0;
-  SPIELE.push({ id: P.id, name: P.kachel || P.name, zeile: () => P.kachelZeile || 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
+  (P.bonus ? BONUS : SPIELE).push({ id: P.id, name: P.kachel || P.name, zeile: () => P.kachelZeile || 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
     start: () => { S.spiel = P.id; S.teile = []; if (P.ohneTitel) starte(P); else if (P.intro){ S.mode = P.id + 'Intro'; S.iu = 0; S.iuVor = -1; } else S.mode = P.id + 'Titel'; } });
   SPIELE.sort((a, b) => reihePlatz(a.id) - reihePlatz(b.id));
 }
@@ -476,7 +477,7 @@ try {
   tsong.src = 'titel.mp3?v=1';
   dateiDa('titel.mp3?v=1', () => { if (tsong) tsongDa = true; });
 } catch(e){ tsong = null; }
-const songModus = () => S.spiel === 'groel' && (S.mode === 'groel' || S.mode === 'groelIntro' || S.mode === 'groelTitel' || S.mode === 'aufgabe');
+const songModus = () => S.mode === 'groel';
 const titelSoll = () => !!tsong && S.song && S.mode === 'groel' && !document.hidden;
 function titelLeitung(){     // über WebAudio leiten, damit die Lautstärke auch am iPhone stimmt
   if (!tsong || !ac || titelGain) return;
@@ -1140,7 +1141,7 @@ function spielIntro(P, dt){
 }
 
 /* ---- Aufgeben ---- */
-const imSpiel = () => S.mode === 'spiel' || S.mode === 'haubis' || !!PLUG[S.mode];
+const imSpiel = () => S.mode === 'spiel' || S.mode === 'haubis' || (!!PLUG[S.mode] && !PLUG[S.mode].bonus);
 function fahne(){
   px(W - 19, H - 18, 17, 16, 'rgba(0,0,0,.5)');
   px(W - 15, H - 15, 1, 11, '#dddddd'); px(W - 14, H - 15, 9, 6, WEISS); px(W - 14, H - 12, 9, 1, '#cfcfcf');
@@ -1212,7 +1213,7 @@ function druck(p){ druckKern(p); liedTakt(); titelTakt(); }   // die Musik muss 
 function druckKern(p){
   audio();
   if (S.mode === 'aufgabe'){ aufgabeDruck(p); return; }
-  if (S.mode === 'kalt' && p && mitMusikKnopf() && p.y >= startKnopf(1).y - 4 && p.y < startKnopf(1).y + 52){ snd.start(); SPIELE.find(x => x.id === 'groel').start(); return; }
+  if (S.mode === 'kalt' && p && mitMusikKnopf() && p.y >= startKnopf(1).y - 4 && p.y < startKnopf(1).y + 52){ snd.start(); BONUS.find(x => x.id === 'groel').start(); return; }
   if (S.mode === 'kalt'){ S.mode = 'intro'; S.introTeil = 'logo'; S.it = 0; S.introEv = 0; [262, 330, 392].forEach((f, i) => pieps(f, .35 + i * .12, .1)); }
   else if (S.mode === 'intro'){ if (S.introTeil === 'logo') insMenue(); else { S.mode = 'titel'; S.teile = []; } }
   else if (S.mode === 'menue'){ if (S.t - S.mt > .5) menueDruck(p); }
@@ -1274,7 +1275,7 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/zapf.js?v=6"></script>
 <script src="spiele/elfer.js?v=2"></script>
 <script src="spiele/foto.js?v=1"></script>
-<script src="spiele/groel.js?v=1"></script>
+<script src="spiele/groel.js?v=2"></script>
 <script src="spiele/kevin.js?v=6"></script>
 </body>
 </html>
