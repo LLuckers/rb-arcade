@@ -120,6 +120,12 @@
       wort: n => n === 1 ? 'Jause geholt' : 'Jausen geholt',
       teil: n => `Der Legionär: ${n} ${n === 1 ? 'Jause' : 'Jausen'} geholt, dann Kabel gstohln` },
     punkte: () => Z.punkte, dbg: () => Z,
+    /* Beim Öffnen aus dem Menü haut er manchmal ab (siehe unten). Nie zweimal hintereinander. */
+    vorStart(){
+      const zwang = location.hash === '#graz';
+      if (grazZuletzt || (!zwang && Math.random() >= GRAZ_CHANCE)){ grazZuletzt = false; return false; }
+      grazZuletzt = true; starte(PLUG.graz); return true;
+    },
     hintergrund: () => { const ry = RY(); szene(ry); rolle(RX, ry); gross(RX, ry - 14, Object.assign({ blick: 'hinten', arme: 'hoch' }, BENSCH), 2); },
     introDauer: 2.4,
     intro(u){
@@ -245,6 +251,97 @@
         rolle(RX, fy - 60);
         const w = tw(name) + 6; px(RX - w / 2, fy + 3, w, 11, GELB); text(name, RX, fy + 5, 1, SCHWARZ, 'c');
       }
+    },
+  });
+
+  /* ---- Abgehauen: Bei etwa jedem fünften Öffnen aus dem Menü wird der Legionär kurzfristig nach Graz einberufen.
+     Er rennt aus dem Bild, gespielt wird nicht, es bleibt nur der Weg zurück ins Menü. Beim nächsten Öffnen ist er sicher da.
+     Zum Ansehen: Seite mit #graz aufrufen, dann haut er bei jedem zweiten Öffnen ab. ---- */
+  const GRAZ_CHANCE = .25;   // weil er nie zweimal hintereinander abhaut, ergibt das im Schnitt eins von fünf
+  /* [sein Ruf, sein Abschied, Text auf der Tafel] */
+  const GRAZ = [
+    ['Ich muss nach Graz!', 'Leiwanden Abend noch!', 'Der Legionär wurde kurzfristig nach Graz einberufen. Er wünscht einen leiwanden Abend.'],
+    ['Bin einberufen. Graz!', 'Viel Spass euch!', 'Schon wieder Graz, schon wieder kurzfristig. Er wünscht euch viel Spass.'],
+    ['Kurzfristig: Graz!', 'Leiwanden Abend!', 'Der Legionär ist in Graz. Die Jause bleibt liegen, das Kabel leider nicht.'],
+    ['Graz ruft. Muss weg!', 'Viel Spass noch!', 'Heute leider ohne ihn. Er wurde kurzfristig nach Graz einberufen. Alle anderen sind da.'],
+  ];
+  const T_RING = .35, T_DREH = .95, T_LAUF = 2.15, T_TAFEL = 3.0, T_KNOPF = 3.5, T_DIEB = 3.6, T_GRIFF = 5.0, T_AB = 5.4, T_FORT = 7.2;
+  let G, grazZuletzt = false, grazVar = -1;
+  /* Sprechblase mit Rand, bleibt im Bild; tx = wohin der Zipfel zeigt */
+  function ruf(s, tx, y){
+    const w = tw(s) + 8, x = clamp(Math.round(tx - w / 2), 3, W - w - 3), zx = clamp(Math.round(tx), x + 3, x + w - 6);
+    px(x - 1, y - 1, w + 2, 14, SCHWARZ); px(x, y, w, 12, WEISS);
+    px(zx - 1, y + 12, 5, 3, SCHWARZ); px(zx, y + 12, 3, 2, WEISS);
+    text(s, x + 4, y + 3, 1, SCHWARZ);
+  }
+  const semmel = (x, y) => { px(x, y, 8, 5, '#d9a441'); px(x + 1, y - 1, 6, 1, '#d9a441'); px(x + 2, y + 1, 4, 1, '#f3d27a'); };
+  registriere({
+    id: 'graz', name: 'Der Legionär', bonus: true, ohneTitel: true, titel: ['Der', 'Legionär'], hilfe: [],
+    figur: Object.assign({ blick: 'vorn' }, BENSCH),
+    info: { key: 'rbarcade-graz', titel: 'Abgesagt', raenge: [[0, 'In Graz', 'Kurzfristig einberufen.']], wort: () => 'Spiele', teil: () => 'Der Legionär ist in Graz' },
+    punkte: () => 0, dbg: () => G,
+    neu(){
+      let i; do i = Math.floor(Math.random() * GRAZ.length); while (i === grazVar); grazVar = i;
+      G = { t: 0, vor: -1, v: GRAZ[i], zeilen: umbruch(GRAZ[i][2], 26) };
+    },
+    tipp(){
+      if (G.t < T_KNOPF) return;
+      S.spiel = 'legionaer'; S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; pieps(440, 0, .06, .04);
+    },
+    taste(k, unten){ if (unten && (k === ' ' || k === 'Enter' || k === 'Escape' || k === 'Backspace')) this.tipp(null); },
+    update(dt){
+      G.vor = G.t; G.t += dt;
+      const kreuzt = z => G.vor < z && G.t >= z;
+      if (kreuzt(T_RING)) snd.klingel();
+      if (kreuzt(T_DREH)){ pieps(660, 0, .07, .05); pieps(494, .09, .12, .05); }
+      if (kreuzt(T_LAUF)) for (let i = 0; i < 5; i++) pieps(300 - i * 20, i * .1, .04, .03);
+      if (kreuzt(T_TAFEL)){ snd.fehler(); S.beben = .25; }
+      if (kreuzt(T_GRIFF)) pieps(1500, 0, .12, .025, 1900, 'sine');
+    },
+    zeichne(){
+      const ry = RY(), t = G.t;
+      szene(ry);
+      // Kabelrolle, bis der Dieb sie in aller Ruhe mitnimmt
+      if (t < T_GRIFF) rolle(RX, ry); else scheibe(RX, ry, 8, 'rgba(0,0,0,.14)');
+      // Der Legionär: holt Jause, Handy läutet, dreht sich um, rennt nach rechts aus dem Bild
+      const o = Object.assign({}, BENSCH), fy = ry - 14;
+      if (t < T_DREH){
+        o.blick = 'hinten'; o.arme = t < T_RING ? 'hoch' : ''; o.kopf = t < T_RING ? Math.floor(t * 6) % 2 : 0;
+        gross(RX, fy, o, 2);
+        if (t >= T_RING && Math.floor(t * 10) % 2) ruf('Rrring!', RX + 34, ry - 90);
+      } else if (t < T_LAUF){
+        o.blick = 'vorn'; o.arme = 'breit'; o.mund = 'traurig';
+        gross(RX, fy, o, 2);
+        ruf(G.v[0], RX + 6, ry - 90);
+      } else {
+        const p = (t - T_LAUF) / .85, x = RX + (W + 30 - RX) * p * p;
+        semmel(RX - 4, fy - 4);
+        if (x < W + 30){
+          o.blick = 'seite'; o.bein = 1 + Math.floor(t * 14) % 2;
+          gross(x, fy, o, 2);
+          for (let i = 1; i <= 3; i++) px(Math.round(x) - 14 - i * 9, fy - 3 - (i % 2) * 3, 5 - i, 2, 'rgba(255,255,255,.7)');
+        }
+        if (t < T_LAUF + 1.5) ruf(G.v[1], Math.min(W - 20, x), ry - 90);
+      }
+      // Der Dieb muss diesmal nicht einmal schleichen
+      if (t >= T_DIEB && t < T_FORT){
+        let dx, traegt = false, spiegel = false, bein = 0, blick = 'seite';
+        if (t < T_GRIFF - .5){ dx = lerp(-12, RX - 13, (t - T_DIEB) / (T_GRIFF - .5 - T_DIEB)); bein = 1 + Math.floor(t * 5) % 2; }
+        else if (t < T_AB){ dx = RX - 13; blick = t < T_GRIFF ? 'vorn' : 'seite'; traegt = t >= T_GRIFF; }
+        else { dx = lerp(RX - 13, -26, (t - T_AB) / (T_FORT - T_AB)); traegt = true; spiegel = true; bein = 1 + Math.floor(t * 5) % 2; }
+        diebFigur(Math.round(dx), ry + 2, { blick, bein, spiegel, traegt, pfeift: blick === 'vorn' });
+        if (t >= T_GRIFF - .5 && t < T_GRIFF) ruf('Keiner da?', dx + 4, ry - 46);
+        if (t >= T_AB) note(Math.round(dx) + 7, ry - 40 - Math.floor((t * 10) % 10));
+      }
+      if (t >= T_LAUF + 1.5) ruf(t < T_GRIFF + .3 ? 'Und die Semmel?' : 'Kabel auch weg.', 118, ry - 92);
+      // Tafel schiebt sich von unten herein (oben bleibt die Szene frei), danach der einzige Knopf
+      if (t >= T_TAFEL){
+        const h = 28 + G.zeilen.length * 9 + 5, y = Math.round(lerp(H + 6, H - 56 - h, fall((t - T_TAFEL) / .35)));
+        px(6, y, W - 12, h, SCHWARZ); px(8, y + 2, W - 16, h - 4, WEISS);
+        text('Abgesagt!', W / 2, y + 7, 2, '#d32f2f', 'c');
+        G.zeilen.forEach((z, i) => text(z, W / 2, y + 26 + i * 9, 1, SCHWARZ, 'c'));
+      }
+      if (t >= T_KNOPF){ knopf(H - 36, 'Zum Menü', true); const s = 'Später nochmal probieren.', w = tw(s) + 8; px(W / 2 - w / 2, H - 51, w, 12, 'rgba(0,0,0,.6)'); text(s, W / 2, H - 48, 1, WEISS, 'c'); }
     },
   });
 })();

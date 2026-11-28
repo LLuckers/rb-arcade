@@ -393,7 +393,7 @@ function registriere(P){
   INFO[P.id] = Object.assign({ neu: () => starte(P), szene: () => P.zeichne() }, P.info);
   S.best[P.id] = parseInt(lies(P.info.key, '0'), 10) || 0;
   (P.bonus ? BONUS : SPIELE).push({ id: P.id, name: P.kachel || P.name, zeile: () => P.kachelZeile || 'Bestwert ' + pad3(S.best[P.id]), bereit: true, figur: P.figur, deko: P.deko,
-    start: () => { S.spiel = P.id; S.teile = []; if (P.ohneTitel) starte(P); else if (P.intro){ S.mode = P.id + 'Intro'; S.iu = 0; S.iuVor = -1; } else S.mode = P.id + 'Titel'; } });
+    start: () => { if (P.vorStart && P.vorStart()) return; S.spiel = P.id; S.teile = []; if (P.ohneTitel) starte(P); else if (P.intro){ S.mode = P.id + 'Intro'; S.iu = 0; S.iuVor = -1; } else S.mode = P.id + 'Titel'; } });
   SPIELE.sort((a, b) => reihePlatz(a.id) - reihePlatz(b.id));
 }
 function starte(P){ S.mode = P.id; S.spiel = P.id; S.aufgabe = null; S.teile = []; S.rekord = false; S.msg = null; snd.start(); P.neu(); }
@@ -1350,12 +1350,14 @@ function druckKern(p){
     else if (p.y >= H - 28){ if (S.spiel === 'kevin' && S.kevinFertig && !S.musikFrei) musikFrei(); else { S.mode = 'menue'; S.mt = S.t - 5; S.teile = []; } }
   }
 }
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus();
+let druckMode = '';    // Modus beim Aufsetzen des Fingers: Wechselt ein Spiel dabei selbst ins Menü, darf der Klick danach dort nichts auslösen
+const imPlug = m => m === 'spiel' || m === 'haubis' || !!PLUG[m];
+cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus(); druckMode = S.mode;
   const p0 = ort(e); if (imSpiel() && p0.x > W - 30 && p0.y > H - 28){ audio(); oeffneAufgabe(); return; }
   if (S.mode === 'spiel'){ audio(); tipp(); } else if (S.mode === 'haubis'){ audio(); haubisTipp(ort(e)); } else if (PLUG[S.mode]){ audio(); PLUG[S.mode].tipp(ort(e)); } });
 const loslassen = e => { const P = PLUG[S.mode]; if (P && P.los) P.los(ort(e)); };
 cv.addEventListener('pointerup', loslassen); cv.addEventListener('pointercancel', loslassen); cv.addEventListener('pointerleave', e => { if (e.buttons) loslassen(e); });
-cv.addEventListener('click', e => { if (S.mode !== 'spiel' && S.mode !== 'haubis' && !PLUG[S.mode]) druck(ort(e)); });
+cv.addEventListener('click', e => { const von = druckMode; druckMode = ''; if (imPlug(von)) return; if (!imPlug(S.mode)) druck(ort(e)); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   if (e.key === 'Escape'){ if (imSpiel()) oeffneAufgabe(); else if (S.mode === 'aufgabe') S.mode = S.vorMode; return; }
@@ -1378,7 +1380,7 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/imker.js?v=6"></script>
 <script src="spiele/sheriff.js?v=6"></script>
 <script src="spiele/capone.js?v=6"></script>
-<script src="spiele/legionaer.js?v=6"></script>
+<script src="spiele/legionaer.js?v=7"></script>
 <script src="spiele/bobo.js?v=6"></script>
 <script src="spiele/hauptmieter.js?v=6"></script>
 <script src="spiele/inventar.js?v=7"></script>
