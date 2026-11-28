@@ -1,59 +1,68 @@
-/* RB ARCADE – Noch a Runde: der Musik-Bonus zum Titelsong (titel.mp3). Kein Spiel in der Liste, sondern über "Musik" am Start.
+/* RB ARCADE – Insert Coin, Erben!: der Musik-Bonus zum Titelsong (titel.mp3). Kein Spiel in der Liste, sondern über "Musik" am Start.
    Konzert:   Rausch&Bart auf der Bühne, tippen = jubeln, verlieren kann man nicht.
    Challenge: Im Takt kommt ein Krug nach dem anderen in den Ring. Wer zu oft danebenliegt, dem dreht der Wirt die Musik ab.
-   Der Takt (BPM, PHASE) ist aus der Tondatei gemessen. ZEITEN sagt, wann welche Textzeile beginnt; eingestellt wird das
+   Die Schläge (SCHLAEGE) sind aus der Tondatei gemessen; der Song wird von 129,9 auf 131,1 bpm leicht schneller und
+   bremst am Schluss, deshalb kein festes Raster. ZEITEN sagt, wann welche Textzeile beginnt; eingestellt wird das
    einmal mit ...#takt in der Adresse (mittippen). Ohne ZEITEN läuft alles, nur ohne Text. */
 (() => {
-  const BPM = 134.01, PHASE = .24, SCHLAG = 60 / BPM;        // Schlag k liegt bei PHASE + k * SCHLAG
+  const SCHLAEGE = [0.06,0.52,0.98,1.45,1.91,2.38,2.84,3.3,3.76,4.23,4.69,5.15,5.62,6.08,6.54,7,7.47,7.93,8.39,8.86,9.32,9.78,10.24,10.71,11.16,11.62,12.08,12.54,12.99,13.46,13.92,14.38,14.84,15.3,15.76,16.22,16.69,17.15,17.61,18.07,18.54,19,19.47,19.93,20.39,20.85,21.31,21.77,22.23,22.69,23.14,23.6,24.06,24.52,24.98,25.44,25.9,26.36,26.82,27.28,27.74,28.2,28.66,29.12,29.59,30.05,30.51,30.96,31.42,31.89,32.35,32.81,33.27,33.73,34.19,34.65,35.11,35.57,36.03,36.49,36.96,37.42,37.88,38.34,38.8,39.26,39.71,40.17,40.63,41.09,41.55,42.01,42.47,42.93,43.39,43.85,44.31,44.77,45.23,45.68,46.15,46.61,47.07,47.53,47.99,48.45,48.91,49.37,49.83,50.29,50.75,51.22,51.68,52.14,52.6,53.06,53.52,53.98,54.44,54.9,55.36,55.82,56.28,56.74,57.2,57.66,58.12,58.58,59.04,59.49,59.95,60.4,60.86,61.32,61.78,62.23,62.7,63.15,63.61,64.07,64.53,65,65.46,65.92,66.39,66.85,67.31,67.77,68.23,68.69,69.15,69.61,70.07,70.53,70.99,71.45,71.91,72.37,72.83,73.29,73.75,74.2,74.66,75.12,75.58,76.04,76.5,76.96,77.42,77.88,78.34,78.8,79.26,79.72,80.18,80.64,81.1,81.56,82.02,82.47,82.93,83.39,83.85,84.3,84.76,85.22,85.68,86.14,86.59,87.05,87.51,87.97,88.43,88.89,89.35,89.8,90.26,90.72,91.18,91.64,92.1,92.56,93.02,93.48,93.94,94.4,94.86,95.33,95.79,96.25,96.71,97.17,97.63,98.09,98.55,99,99.46,99.92,100.38,100.84,101.3,101.76,102.22,102.67,103.13,103.58,104.04,104.49,104.95,105.41,105.86,106.32,106.77,107.23,107.69,108.14,108.6,109.06,109.52,109.99,110.45,110.91,111.38,111.83,112.29,112.75,113.21,113.67,114.13,114.59,115.05,115.51,115.97,116.42,116.88,117.34,117.8,118.25,118.71,119.17,119.63,120.09,120.55,121,121.46,121.92,122.38,122.83,123.29,123.75,124.2,124.66,125.12,125.58,126.03,126.49,126.95,127.41,127.87,128.33,128.79,129.25,129.71,130.17,130.63,131.09,131.55,132.01,132.47,132.93,133.39,133.85,134.3,134.76,135.22,135.68,136.13,136.59,137.04,137.5,137.95,138.41,138.87,139.32,139.78,140.24,140.7,141.16,141.61,142.07,142.53,142.99,143.45,143.91,144.37,144.83,145.28,145.75,146.2,146.66,147.12,147.58,148.04,148.5,148.96,149.41,149.87,150.32,150.78,151.24,151.7,152.15,152.61,153.07,153.52,153.98,154.44,154.89,155.35,155.81,156.27,156.73,157.19,157.65,158.11,158.57,159.03,159.49,159.94,160.4,160.86,161.32,161.77,162.22,162.67,163.12,163.58,164.04,164.5,164.95,165.41,165.87,166.33,166.79,167.25,167.72,168.18,168.65,169.11,169.57,170.03,170.49,170.95,171.4,171.86,172.32,172.77,173.23,173.69,174.15,174.61,175.06,175.52,175.98,176.44,176.89,177.35,177.81,178.27,178.73,179.19,179.66,180.12,180.59,181.06,181.53,182,182.48,182.96,183.44,183.91,184.39,184.87];
+  const BPM = 130.7, PHASE = SCHLAEGE[0], SCHLAG = 60 / BPM;
+  /* Nummer des letzten Schlags bis t (mit Bruchteil bis zum nächsten), vor und nach der Liste mit SCHLAG weitergezählt */
+  function schlagNr(t){
+    const n = SCHLAEGE.length;
+    if (t < SCHLAEGE[0]) return (t - SCHLAEGE[0]) / SCHLAG;
+    if (t >= SCHLAEGE[n - 1]) return n - 1 + (t - SCHLAEGE[n - 1]) / SCHLAG;
+    let a = 0, b = n - 1;
+    while (b - a > 1){ const m = (a + b) >> 1; if (SCHLAEGE[m] <= t) a = m; else b = m; }
+    return a + (t - SCHLAEGE[a]) / (SCHLAEGE[a + 1] - SCHLAEGE[a]);
+  }
+  const schlagZeit = k => k < 0 ? SCHLAEGE[0] + k * SCHLAG : k < SCHLAEGE.length ? SCHLAEGE[k] : SCHLAEGE[SCHLAEGE.length - 1] + (k - SCHLAEGE.length + 1) * SCHLAG;
   // Der Text, wie er im Song wirklich gesungen wird: [Beginn in Sekunden, Text, Art, Beginn jedes Wortes].
   // Art: z = Zeile vom Sänger, e = Echo (alle grölen mit). Gemessen per Spracherkennung und gegen das Taktraster geprüft.
   const LIED = [
-    [5.88, "Münze rein! Daumen raus!", 'z', [5.88, 6.54, 10.26, 10.92]],
-    [18.04, "Am Platz hat keiner je trainiert,", 'z', [18.04, 18.16, 18.56, 19.00, 19.78, 20.40]],
-    [21.64, "am Handy wird jetzt durchmarschiert.", 'z', [21.64, 21.74, 22.56, 23.02, 23.54]],
-    [25.15, "Ein Daumen reicht, mehr brauchst du nicht,", 'z', [25.15, 25.30, 25.94, 26.98, 27.08, 27.66, 27.86]],
-    [28.33, "die Kondition fällt nicht ins Gewicht.", 'z', [28.33, 28.48, 29.28, 29.72, 30.48, 31.12]],
-    [32.12, "Noch a Runde!", 'z', [32.12, 32.36, 32.58]],
-    [33.72, "(Noch a Runde!)", 'e', [33.72, 34.12, 34.30]],
-    [35.14, "Nur a Sekunde!", 'z', [35.14, 35.52, 35.82]],
-    [37.14, "(Nur a Sekunde!)", 'e', [37.14, 37.44, 37.62]],
-    [39.20, "Game over? Schnell a Ausred' g'funden!", 'z', [39.20, 39.60, 40.96, 41.10, 41.32, 42.02]],
-    [42.70, "Und dann: noch a Runde!", 'z', [42.70, 43.36, 45.78, 46.36, 46.66]],
-    [53.80, "Die Ferse zuckt, der Ball fliegt fort,", 'z', [53.80, 53.94, 54.48, 55.62, 55.76, 55.96, 56.48]],
-    [57.40, "der Tormann kam grad noch vor Ort.", 'z', [57.40, 57.52, 58.42, 58.86, 59.28, 59.82, 60.12]],
-    [61.02, "Am Telefon hat kaner Zeit,", 'z', [61.02, 61.14, 62.46, 62.90, 63.48]],
-    [64.44, "fürs Foto steht nie wer bereit.", 'z', [64.44, 64.72, 65.26, 65.88, 66.54, 66.92]],
-    [68.04, "Noch a Runde!", 'z', [68.04, 68.18, 68.50]],
-    [69.46, "(Noch a Runde!)", 'e', [69.46, 69.96, 70.10]],
-    [70.96, "Nur a Sekunde!", 'z', [70.96, 71.40, 71.60]],
-    [72.98, "(Nur a Sekunde!)", 'e', [72.98, 73.30, 73.42]],
-    [75.00, "Game over? Schnell a Ausred' g'funden!", 'z', [75.00, 75.40, 76.80, 76.90, 77.12, 77.82]],
-    [78.52, "Und dann: noch a Runde!", 'z', [78.52, 79.16, 81.66, 82.22, 82.48]],
-    [96.76, "Der Bestwert wackelt, einer flucht,", 'z', [96.76, 96.90, 97.56, 98.84, 99.32]],
-    [100.42, "das Ladekabel wird gesucht.", 'z', [100.42, 100.58, 102.08, 102.70]],
-    [104.02, "Der Wirt sperrt zu, das Licht geht aus,", 'z', [104.02, 104.10, 104.32, 104.86, 105.78, 105.96, 106.12, 106.68]],
-    [107.52, "wir spielen weiter vor dem Haus.", 'z', [107.52, 107.64, 108.30, 109.18, 109.76, 110.20]],
-    [110.76, "Drei Leben?", 'z', [110.76, 111.22]],
-    [112.28, "(Weg!)", 'e', [112.28]],
-    [112.70, "Drei Zusagen?", 'z', [112.70, 112.82]],
-    [113.94, "(Weg!)", 'e', [113.94]],
-    [114.68, "Ein Training im Jahr?", 'z', [114.68, 114.90, 115.30, 115.62]],
-    [116.96, "(Abgesagt!)", 'e', [116.96]],
-    [118.00, "Aber da...", 'z', [118.00, 118.26]],
-    [119.08, "(Aber da!)", 'e', [119.08, 119.32]],
-    [119.88, "(Aber da!)", 'e', [119.88, 120.12]],
-    [120.72, "(Aber da!)", 'e', [120.72, 120.96]],
-    [121.64, "Da san ma alle da!", 'z', [121.64, 121.79, 121.94, 122.44, 123.60]],
-    [125.28, "Noch a Runde!", 'z', [125.28, 125.50, 125.74]],
-    [126.94, "(Noch a Runde!)", 'e', [126.94, 127.22, 127.40]],
-    [128.24, "Nur a Sekunde!", 'z', [128.24, 128.60, 128.92]],
-    [130.36, "(Nur a Sekunde!)", 'e', [130.36, 130.56, 130.74]],
-    [132.34, "Game over? Schnell a Ausred' g'funden!", 'z', [132.34, 132.74, 133.88, 134.24, 134.46, 135.16]],
-    [135.86, "Und dann: noch a Runde!", 'z', [135.86, 136.42, 138.80, 139.52, 139.76]],
-    [143.00, "Game over!", 'z', [143.00, 143.70]],
-    [146.70, "Noch a Runde!", 'z', [146.70, 147.02, 147.30]],
-    [156.40, "Game over.", 'z', [156.40, 157.02]],
-    [158.56, "Noch a Runde?", 'z', [158.56, 158.68, 158.80]],
+    [5.54, "Münze rein, ihr Erben!", 'z', [5.54, 6.58, 7.16, 7.50]],
+    [9.60, "Alle Mann an die Knöpfe!", 'z', [9.60, 9.78, 10.22, 10.48, 10.80]],
+    [24.84, "Seit Zwanzig-elf ein Wappen, ein Bart,", 'z', [24.84, 25.88, 26.84, 27.34, 27.96, 28.20]],
+    [28.78, "drei Sterne drauf, von alter Art.", 'z', [28.78, 29.56, 30.08, 30.58, 31.12, 31.76]],
+    [32.54, "Am Platz verlieren wir mit Stil,", 'z', [32.54, 33.28, 33.52, 34.72, 35.14, 35.64]],
+    [36.42, "jetzt kriegt ein jeder sein eigenes Spiel.", 'z', [36.42, 36.94, 37.30, 37.56, 38.00, 38.40, 39.36]],
+    [39.76, "Der Automat blinkt, der Krug ist voll,", 'z', [39.76, 40.22, 41.04, 41.76, 41.98, 42.60, 43.02]],
+    [43.74, "Player One, wer sonst? Das wär ja toll!", 'z', [43.74, 44.26, 44.56, 44.84, 45.38, 45.78, 46.30, 46.76]],
+    [47.82, "Insert Coin! Hey! Rauschebarts Erben!", 'z', [47.82, 48.48, 48.95, 49.50, 50.54]],
+    [51.44, "Wir leben, wir leben vor dem Sterben!", 'z', [51.44, 52.00, 52.82, 53.14, 53.46, 53.80, 54.06]],
+    [55.02, "Ein Leben weg? Egal, wir haben drei!", 'z', [55.02, 55.36, 55.80, 56.74, 57.02, 57.22, 57.64]],
+    [58.44, "Nach Game over kommt die Runde zwei!", 'z', [58.44, 59.06, 59.70, 61.48, 62.06, 62.40, 63.16]],
+    [70.10, "Der eine trifft mit der Ferse nie,", 'z', [70.10, 70.58, 71.12, 71.88, 72.18, 72.50, 73.10]],
+    [73.56, "der Trainer tanzt auf kaputtem Knie,", 'z', [73.56, 74.20, 74.84, 75.48, 75.84, 76.76]],
+    [77.40, "der Torjäger trägt uns Jahr für Jahr,", 'z', [77.40, 77.90, 78.80, 79.34, 79.78, 80.18, 80.48]],
+    [80.86, "und einer grüßt, doch keiner weiß, wer er war.", 'z', [80.86, 81.22, 81.54, 82.24, 82.50, 82.90, 83.38, 84.04, 84.26]],
+    [84.48, "Der Automat blinkt, der Krug ist voll,", 'z', [84.48, 84.78, 85.26, 85.90, 86.14, 86.70, 87.14]],
+    [87.88, "Player One, wer sonst? Das wär ja toll!", 'z', [87.88, 88.40, 88.66, 89.44, 89.58, 89.90, 90.40, 90.86]],
+    [92.04, "Insert Coin! Hey! Rauschebarts Erben!", 'z', [92.04, 92.74, 93.15, 93.54, 94.50]],
+    [95.54, "Wir leben, wir leben vor dem Sterben!", 'z', [95.54, 96.10, 96.96, 97.22, 97.58, 97.92, 98.16]],
+    [99.12, "Ein Leben weg? Egal, wir haben drei!", 'z', [99.12, 99.50, 99.94, 100.66, 101.08, 101.36, 101.72]],
+    [102.48, "Nach Game over kommt die Runde zwei!", 'z', [102.48, 103.16, 103.78, 105.46, 106.14, 106.44, 107.22]],
+    [120.42, "Beim Frühstück klingelt das Telefon,", 'z', [120.42, 121.42, 121.94, 122.66, 123.36]],
+    [125.04, "der Highscore wackelt, wir zittern schon.", 'z', [125.04, 125.18, 125.60, 126.82, 127.00, 127.42]],
+    [128.62, "Das Ladekabel geht reihum,", 'z', [128.62, 128.88, 130.58, 131.08]],
+    [132.34, "um vier Uhr früh fällt der Rekord um.", 'z', [132.34, 132.46, 132.76, 133.02, 133.48, 133.84, 134.18, 134.78]],
+    [135.74, "Achtzehnfünfundsechzig, Level eins,", 'z', [135.74, 137.12, 138.06]],
+    [138.92, "der alte Rauschbart holte seins.", 'z', [138.92, 139.38, 140.22, 141.16, 141.94]],
+    [142.66, "Drei Leben?", 'z', [142.66, 143.06]],
+    [143.42, "(Weg!)", 'e', [143.42]],
+    [143.78, "Ein Training?", 'z', [143.78, 144.02]],
+    [144.38, "(Abgesagt!)", 'e', [144.38]],
+    [145.46, "Die Münze?", 'z', [145.46, 145.82]],
+    [146.30, "(Rein!)", 'e', [146.30]],
+    [146.66, "Dann spielen wir die ganze Nacht!", 'z', [146.66, 146.86, 147.06, 147.56, 147.86, 148.78]],
+    [150.70, "Insert Coin! Hey! Rauschebarts Erben!", 'z', [150.70, 151.32, 151.74, 152.34, 153.06]],
+    [153.98, "Wir leben, wir leben vor dem Sterben!", 'z', [153.98, 154.72, 155.66, 155.90, 156.24, 156.58, 156.76]],
+    [157.72, "Ein Leben weg? Egal, wir haben drei!", 'z', [157.72, 158.16, 158.56, 159.58, 159.80, 160.00, 160.38]],
+    [161.16, "Nach Game over kommt die Runde zwei!", 'z', [161.16, 161.80, 162.42, 164.10, 164.80, 165.10, 165.84]],
+    [168.92, "Game over.", 'z', [168.92, 169.52]],
+    [171.84, "(Noch eine Runde!)", 'e', [171.84, 172.02, 172.36]],
+    [181.00, "Game over.", 'z', [181.00, 181.62]],
+    [182.82, "(Noch eine Runde!)", 'e', [182.82, 183.00, 183.34]],
   ];
   const ZEILEN = LIED.map(l => [l[1], l[2]]);
   /* Beginn jeder Zeile in Sekunden, gleiche Reihenfolge wie ZEILEN. null = die Zeile kommt im Song nicht vor. */
@@ -65,7 +74,7 @@
     gut: ['Prost!', 'Sauber!', 'Sitzt!', 'Jawohl!'], ok: ['Passt.', 'Geht.', 'Knapp.'],
     aus: ['Der Wirt dreht die Musik ab.', 'Die Band packt ein. Wegen dir.', 'Sogar die Tuba schweigt.'],
     fertig: ['Der Wirt verlangt eine Zugabe.', 'Die Band verbeugt sich. Du auch.', 'Rausch&Bart bedanken sich.'],
-    konzert: ['Rausch&Bart verbeugen sich.', 'Die Band will noch a Runde.', 'Das Publikum tobt. Alle sechs.'],
+    konzert: ['Rausch&Bart verbeugen sich.', 'Insert Coin für die Zugabe.', 'Das Publikum tobt. Alle sechs.'],
   };
   const GAESTE = [[WEISS, '#3b2a1a'], ['#8d4a1f', '#1a1a1a'], ['#6b8e23', '#8d5524'], ['#263f8a', '#3b2a1a'], ['#2f2f3a', '#1a1a1a'], ['#6d4c41', '#3e2723']];
   const RX = 30, LY = 94, LH = 42, TEMPO = 62, FENSTER = .22, GENAU = .09;
@@ -81,8 +90,8 @@
     if (Math.abs(t - c) > .15){ uhr.b = c; uhr.n = n; t = c; }
     return t;
   }
-  const dauer = () => tsong && tsong.duration > 1 ? tsong.duration : 159.6;
-  const puls = t => { const f = (t - PHASE) / SCHLAG; return t <= 0 ? 0 : 1 - (f - Math.floor(f)); };     // 1 auf dem Schlag, fällt bis zum nächsten auf 0
+  const dauer = () => tsong && tsong.duration > 1 ? tsong.duration : 185.2;
+  const puls = t => { const f = schlagNr(t); return t <= 0 ? 0 : 1 - (f - Math.floor(f)); };     // 1 auf dem Schlag, fällt bis zum nächsten auf 0
   function zeiten(){
     if (ZEITEN) return ZEITEN;
     try { const a = JSON.parse(lies('rbarcade-takt', 'null')); return Array.isArray(a) && a.length === ZEILEN.length ? a : null; } catch(e){ return null; }
@@ -112,7 +121,7 @@
     if (i < 0 || !T){
       // ohne Zeiten oder vor dem ersten Einsatz: der Titel federt im Takt
       const p = puls(now), y = 46 - Math.round(p * p * 4);
-      if (!T || now < 1) text('Noch a Runde!', W / 2, y, 2, GELB, 'c');
+      if (!T || now < 1) text('Insert Coin!', W / 2, y, 2, GELB, 'c');
       g.restore(); return;
     }
     let ende = T[i] + 6; for (let k = i + 1; k < ZEILEN.length; k++) if (T[k] != null){ ende = Math.min(ende, T[k]); break; }
@@ -195,7 +204,7 @@
     musiker(154, sb, { haar: '#3b2a1a', hupf: laut ? 1 - hupf : 0 }, h => { px(-2, -14 - h, 6, 9, '#ffc107'); px(2, -22 - h, 6, 9, '#ffc107'); px(1, -24 - h, 8, 2, '#ffe082'); });
     // Publikum von hinten, zwei Reihen
     for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++){
-      const x = 12 + i * 26 + (r ? 0 : 13), y = H - 30 + r * 26, gst = GAESTE[(i + r * 3) % 6], auf = jubel > 0 || (laut && (i + r) % 3 === Math.floor((now - PHASE) / SCHLAG / 2) % 3);
+      const x = 12 + i * 26 + (r ? 0 : 13), y = H - 30 + r * 26, gst = GAESTE[(i + r * 3) % 6], auf = jubel > 0 || (laut && (i + r) % 3 === Math.floor(schlagNr(now) / 2) % 3);
       if (x > W - 4) continue;
       figur(x, y, { blick: 'hinten', hemd: gst[0], aermel: gst[0], haar: gst[1], arme: auf ? 'hoch' : '', hupf: jubel > 0 ? Math.floor(S.t * 10 + i) % 2 * 2 : auf ? 1 : 0 });
       if (jubel > 0 && (i + r) % 3 === 0){ px(x + 5, y - 33, 2, 4, WEISS); px(x + 4, y - 36, 4, 3, '#fff59d'); }
@@ -207,7 +216,7 @@
   function zeichneWahl(){
     stube();
     px(0, 0, W, 18, SCHWARZ); px(0, 18, W, 1, GELB); text('< Start', 4, 6, 1, WEISS);
-    text('Noch a Runde', W / 2, 30, 2, GELB, 'c'); text('Der Song von Rausch&Bart', W / 2, 50, 1, WEISS, 'c');
+    text('Insert Coin,', W / 2, 23, 2, GELB, 'c'); text('Erben!', W / 2, 39, 2, GELB, 'c'); text('Der Song von Rausch&Bart', W / 2, 57, 1, WEISS, 'c');
     px(12, 68, W - 24, 52, GELB); px(15, 71, W - 30, 46, SCHWARZ);
     text('Konzert', W / 2, 78, 2, GELB, 'c'); text('Zuschauen und jubeln', W / 2, 100, 1, WEISS, 'c');
     px(12, 128, W - 24, 52, WEISS); px(15, 131, W - 30, 46, SCHWARZ);
@@ -238,7 +247,7 @@
   /* ---------- Challenge ---------- */
   function neuChallenge(){
     const ziele = [];
-    for (let k = 1; PHASE + k * SCHLAG < dauer() - 2.5; k += 2){ const t = PHASE + k * SCHLAG; if (t > 3.2) ziele.push({ t, ok: false, weg: false }); }
+    for (let k = 1; schlagZeit(k) < dauer() - 2.5; k += 2){ const t = schlagZeit(k); if (t > 3.2) ziele.push({ t, ok: false, weg: false }); }     // Schlag 1 und 3 jedes Takts
     Z = { ph: 'challenge', T: zeiten(), ziele, treffer: 0, serie: 0, stimmung: .6, jubel: 0, fb: null, t0: S.t, now: 0 };
     songVonVorn(); snd.start();
   }
@@ -320,7 +329,7 @@
 
   /* ---------- Einstellen: einmal mittippen, wann jede Zeile beginnt ---------- */
   const TK_Y = () => H - 96;
-  const aufAchtel = t => Math.max(0, PHASE + Math.round((t - PHASE) / (SCHLAG / 2)) * (SCHLAG / 2));     // rastet auf den Takt ein
+  const aufAchtel = t => { const h = Math.round(schlagNr(t) * 2) / 2, k = Math.floor(h); return Math.max(0, h === k ? schlagZeit(k) : (schlagZeit(k) + schlagZeit(k + 1)) / 2); };     // rastet auf den Takt ein
   function neuTakt(){ Z = { ph: 'takt', zeiten: [], t0: S.t, blink: -9 }; songVonVorn(); }
   function taktFertig(){
     while (Z.zeiten.length < ZEILEN.length) Z.zeiten.push(null);
@@ -382,9 +391,9 @@
   }
 
   registriere({
-    id: 'groel', name: 'Noch a Runde', bonus: true, ohneTitel: true, titel: ['Noch a', 'Runde'], hilfe: [],
+    id: 'groel', name: 'Insert Coin, Erben!', bonus: true, ohneTitel: true, titel: ['Insert Coin,', 'Erben!'], hilfe: [],
     figur: { blick: 'vorn', arme: 'hoch', mund: 'froh' },
-    info: { key: 'rbarcade-groel-punkte', titel: 'Applaus', raenge: [[0, 'Publikum', 'Danke fürs Kommen.']], wort: () => 'Punkte', teil: n => 'Noch a Runde mit Rausch&Bart' },
+    info: { key: 'rbarcade-groel-punkte', titel: 'Applaus', raenge: [[0, 'Publikum', 'Danke fürs Kommen.']], wort: () => 'Punkte', teil: n => 'Insert Coin, Erben! mit Rausch&Bart' },
     punkte: () => Z.treffer || 0, dbg: () => Z, zeilen: ZEILEN, takt: { BPM, PHASE },
     neu(){ if (!tsong) Z = { ph: 'ohne', t0: S.t }; else zurWahl(); },
     tipp(p){

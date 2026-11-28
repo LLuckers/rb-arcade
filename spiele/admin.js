@@ -52,7 +52,7 @@
     { n: 'Wegi', x: 42, art: 'bier', o: { hemd: '#d32f2f', aermel: '#d32f2f', haar: '#6b4a2b', krone: true }, rede: ['Prost!', 'Mit der Ferse!', 'Noch eins!'] },
     { n: 'Klaus', x: 66, art: 'klaus', o: { hemd: '#1565c0', aermel: '#1565c0', haar: '#6b4a2b' }, rede: ['Polizze?', 'Gut versichert!', 'Hörts zu!'] },
     { n: 'Lux', x: 90, art: 'lux', o: LUX },
-    { n: 'Schmölli', x: 114, art: 'bier', o: { hemd: '#2e7d32', aermel: '#2e7d32', haar: '#8d5524' }, rede: ['Noch a Runde!', 'Prost!', 'Wirt!'] },
+    { n: 'Schmölli', x: 114, art: 'bier', o: { hemd: '#2e7d32', aermel: '#2e7d32', haar: '#8d5524' }, rede: ['Noch eine!', 'Prost!', 'Wirt!'] },
     { n: 'Koch', x: 138, art: 'disc', o: { hemd: '#00838f', aermel: '#00838f', haar: '#3e2723' }, rede: ['Discgolf!', 'Birdie!', 'Noch ein Burger!'] },
     { n: 'Dronca', x: 162, art: 'ruhig', o: { hemd: '#455a64', aermel: '#455a64', haar: '#2b2b2b' } },
   ];

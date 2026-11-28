@@ -511,7 +511,7 @@ function liedTakt(){
    gespielt (titelPuffer). Das kann alles, was groel.js von einem <audio> braucht, und läuft taktgenau.
    Das <audio> (tsongEl) bleibt nur als Ersatz, falls das Entpacken scheitert. */
 let tsong = null, tsongEl = null, tsongDa = false, titelGain = null, titelUhr = 0;
-const TITEL_LAUT = .6, TITEL_URL = 'titel.mp3?v=1';
+const TITEL_LAUT = .6, TITEL_URL = 'titel.mp3?v=2';
 try {
   tsongEl = new Audio(); tsongEl.loop = false; tsongEl.preload = 'none'; tsongEl.volume = TITEL_LAUT;
   tsongEl.addEventListener('error', () => { if (tsong === tsongEl){ tsong = null; tsongDa = false; } });
@@ -1386,12 +1386,12 @@ document.addEventListener('visibilitychange', () => { zuletzt = performance.now(
 <script src="spiele/bobo.js?v=6"></script>
 <script src="spiele/hauptmieter.js?v=6"></script>
 <script src="spiele/inventar.js?v=7"></script>
-<script src="spiele/admin.js?v=9"></script>
+<script src="spiele/admin.js?v=10"></script>
 <script src="spiele/rute.js?v=7"></script>
 <script src="spiele/zapf.js?v=6"></script>
 <script src="spiele/elfer.js?v=3"></script>
 <script src="spiele/foto.js?v=1"></script>
-<script src="spiele/groel.js?v=3"></script>
+<script src="spiele/groel.js?v=4"></script>
 <script src="spiele/kevin.js?v=6"></script>
 </body>
 </html>
