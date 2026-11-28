@@ -132,8 +132,10 @@
     /* Beim Öffnen aus dem Menü haut er manchmal ab (siehe unten). Nie zweimal hintereinander. */
     vorStart(){
       const zwang = location.hash === '#graz';
-      if (grazZuletzt || (!zwang && Math.random() >= GRAZ_CHANCE)){ grazZuletzt = false; return false; }
-      grazZuletzt = true; starte(PLUG.graz); return true;
+      const weg = !grazZuletzt && (zwang || grazOhne >= GRAZ_SPAETESTENS || Math.random() < GRAZ_CHANCE);
+      grazZuletzt = weg; grazOhne = weg ? 0 : grazOhne + 1;
+      if (weg) starte(PLUG.graz);
+      return weg;
     },
     hintergrund: () => { const ry = RY(); szene(ry); rolle(RX, ry); gross(RX, ry - 14, Object.assign({ blick: 'hinten', arme: 'hoch' }, BENSCH), 2); },
     introDauer: 2.4,
@@ -308,10 +310,11 @@
     },
   });
 
-  /* ---- Abgehauen: Bei etwa jedem fünften Öffnen aus dem Menü wird der Legionär kurzfristig nach Graz einberufen.
+  /* ---- Abgehauen: Bei etwa jedem dritten Öffnen aus dem Menü (spätestens beim vierten) wird der Legionär kurzfristig nach Graz einberufen.
      Er rennt aus dem Bild, gespielt wird nicht, es bleibt nur der Weg zurück ins Menü. Beim nächsten Öffnen ist er sicher da.
      Zum Ansehen: Seite mit #graz aufrufen, dann haut er bei jedem zweiten Öffnen ab. ---- */
-  const GRAZ_CHANCE = .25;   // weil er nie zweimal hintereinander abhaut, ergibt das im Schnitt eins von fünf
+  const GRAZ_CHANCE = .4, GRAZ_SPAETESTENS = 3;   // 40 % pro Öffnen, nach drei normalen Öffnungen sicher. Nie zweimal hintereinander: im Schnitt jedes dritte Mal
+  let grazOhne = 0;                                // so oft war er seit dem letzten Abhauen da
   /* [sein Ruf, sein Abschied, Text auf der Tafel] */
   const GRAZ = [
     ['Ich muss nach Graz!', 'Leiwanden Abend noch!', 'Der Legionär wurde kurzfristig nach Graz einberufen. Er wünscht einen leiwanden Abend.'],
