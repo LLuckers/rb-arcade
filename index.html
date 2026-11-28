@@ -102,10 +102,32 @@ const AUSREDE = [
    'und Schmöli war schuld', 'und das zählt nicht', 'und Klaus hat geraucht', 'und Kevin war auch da'],
 ];
 
-/* Dangl (der Rutenhalter) vergibt nach jedem Abpfiff einen Spitznamen. Höchstens 24 Zeichen. */
-const DANGL = ['Gummistiefel', 'Köderwurm', 'Wurmbader', 'Blinker ohne Haken', 'Kescher mit Loch', 'Leerer Setzkescher',
-  'Karpfen auf Landgang', 'Posenzupfer', 'Grundel', 'Weissfisch', 'Schnurverdreher', 'Ufersitzer', 'Fehlbiss', 'Beifang',
-  'Totes Rotauge', 'Plastikschwimmer', 'Schneider', 'Hänger am Grund', 'Laichkraut', 'Nasser Wurm'];
+/* Dangl (der Rutenhalter) vergibt nach jedem Abpfiff einen Spitznamen. Höchstens 24 Zeichen.
+   DANGL gilt überall, DANGL_JE passt zum Spiel, das gerade gespielt wurde (und damit zum Mitspieler dahinter). */
+const DANGL = ['Ferscherl-Lehrling', 'Tobis Wasserträger', 'Knie-Praktikant', 'Sparflamme', 'Drohne vom Imker', 'Untermieter',
+  'Zeitlupe', 'Stiller Mitleser', 'Leergut', 'Hilfssheriff', 'Bobo-Lehrbub', 'Leihspieler', 'Kevin der Zweite', 'Karls Ersatzbank',
+  'Fehlbiss', 'Kescher mit Loch', 'Kabelsalat', 'Trainingsweltmeister', 'Halbzeit-Held', 'Bankwärmer', 'Zeugwart',
+  'Schönwetterkicker', 'Auswechselwunsch', 'Dritte-Halbzeit-Profi'];
+const DANGL_JE = {
+  haubis: ['Anrufbeantworter', 'Falsch verbunden', 'Warteschleife'],
+  ferse: ['Ferscherl-Lehrling', 'Hacken-Hansl', 'Wegis Schatten'],
+  tobi: ['Tobis Wasserträger', 'Fehlpass-Fredl', 'Zweite Wahl'],
+  coach: ['Knie-Praktikant', 'Tanzbär', 'Co-Trainer vom Coach'],
+  brenner: ['Sparflamme', 'Kalter Ofen', 'Zündholz'],
+  imker: ['Drohne vom Imker', 'Kleingedrucktes', 'Selbstbehalt'],
+  sheriff: ['Hilfssheriff', 'Fehlwurf', 'Frisbee vom Flohmarkt'],
+  capone: ['Zeitlupe', 'Kleiner Fisch', 'Pate vom Parkplatz'],
+  legionaer: ['Leihspieler', 'Kabelsalat', 'Jausengegner'],
+  bobo: ['Bobo-Lehrbub', 'Hafermilch-Hansl', 'Baustelle'],
+  hauptmieter: ['Untermieter', 'Zwischenmieter', 'Tablett-Lehrling'],
+  inventar: ['Leergut', 'Fundsache', 'Dekoration'],
+  admin: ['Zwischenrufer', 'Lautsprecher', 'Stummschaltung'],
+  rute: ['Fehlbiss', 'Kescher mit Loch', 'Beifang'],
+  zapf: ['Schaumschläger', 'Halbe Portion', 'Leeres Fassl'],
+  elfer: ['Fliegenfänger', 'Karls Ersatzbank', 'Durchlauferhitzer'],
+  foto: ['Verwackelt', 'Rote-Augen-Effekt', 'Daumen im Bild'],
+  kevin: ['Kevin der Zweite', 'Der andere Kevin'],
+};
 
 /* Ausreden zum Aufgeben (weisse Fahne unten rechts). Höchstens 26 Zeichen. */
 const AUFGABE = ['Muss dringend aufs Klo', 'Akku ist gleich leer', 'Der Wirt ruft schon', 'Das Knie zwickt', 'Mein Bier wird warm',
@@ -232,6 +254,16 @@ const NOTFALL = [
   { n: "Friseur Le Figaro", a: [["Samstag ist bei mir alles voll.", "Elf Haarschnitte warten am Platz", "Sperr zu", "Glatze geht schnell", "Wir kommen nachher", "Elf Kunden? Ich pack die Schere ein.", "Nachher hab ich zu."]] },
   { n: "Model vom Reel", a: [["Ich hab ein Shooting. #model", "Am Platz ist das Licht besser", "Wir sind hübscher", "Sag ab", "Komm nachher", "Golden Hour am Kunstrasen. Deal.", "Nachher ist das Licht weg."]] },
   { n: "BMW-Fahrer", a: [["Mein BMW springt nicht an. #bmw", "Wir schieben an", "Kauf einen Opel", "Geh zu Fuss", "Nimm den Bus", "Anschieben? Ihr seid echte Freunde.", "Bus? Ich fahr BMW."]] },
+  /* Gastauftritte */
+  { n: "Gandalf", a: [["Ein Zauberer kommt nie zu spät.", "Dann komm halt genau um zehn", "Du kommst nicht vorbei!", "Bring den Stab mit", "Flieg, du Narr!", "Genau dann, wenn ich es will. Also jetzt.", "Gut. Dann flieg ich. Tschüss."]] },
+  { n: "Yoda", a: [["Kommen ich nicht kann. Alt ich bin.", "Tun oder nicht tun. Kein Versuchen", "Nimm das Lichtschwert mit", "900 Jahre sind kein Alter", "Möge die Macht mit dir sein", "Recht du hast. Spielen ich werde.", "Mit mir sie ist. Daheim."]] },
+  { n: "Darth Vader", a: [["Mir fehlt die Luft. Chhh. Kchhh.", "Uns nach zehn Minuten auch", "Ich bin dein Vater", "Nimm den Helm ab", "Komm auf die helle Seite", "Dann fall ich bei euch nicht auf.", "Niemals. Chhh. Kchhh."]] },
+  { n: "Der Terminator", a: [["Ich komme wieder.", "Nicht wieder. Jetzt.", "Hasta la vista", "Wann genau?", "Passt, bis später", "Verstanden. Neues Ziel: das Tor.", "Später heisst bei mir 2029."]] },
+  { n: "Sherlock Holmes", a: [["Ich kombiniere: Ihr verliert.", "Elementar. Darum brauchen wir dich", "Falsch kombiniert", "Watson darf auch mit", "Beweis es am Platz", "Ein aussichtsloser Fall. Ich übernehme.", "Die Beweise liegen seit 1865 vor."]] },
+  { n: "James Bond", a: [["Tut mir leid. Ich hab eine Mission.", "Unsere ist unmöglicher", "Geschüttelt, nicht gerührt", "Die Welt kann warten", "Bring den Aston Martin mit", "Lizenz zum Grätschen. Bin dabei.", "Der hat am Kunstrasen Fahrverbot."]] },
+  { n: "Der Weihnachtsmann", a: [["Im Dezember? Ich hab Hochsaison!", "Wir wünschen uns nur einen Sieg", "Schick die Rentiere", "Wir waren heuer brav", "Dann komm halt am 24.", "Ein Sieg? Das wird teuer. Ich komm.", "Am 24. hab ich Dienst."]] },
+  { n: "Hodor", niete: "Hodor. (Er hält gerade eine Tür.)" },
+  { n: "Batman", niete: "Ich bin Batman. (Aufgelegt.)" },
   { n: "Der Elefant", joker: "Töröö! (Heisst: Bin dabei.)" },
   { n: "Zeugwart (Gegner)", joker: "Ich bin eigentlich beim Gegner. Passt." },
   { n: "Otto H. Rauschbart", niete: "Seit 1865 nicht mehr erreichbar." },
@@ -707,7 +739,7 @@ function fehler(typ){
 }
 function ende(){
   const I = INFO[S.spiel], n = S.spiel === 'ferse' ? S.tore : S.spiel === 'haubis' ? Hb.zusagen : PLUG[S.spiel].punkte();
-  S.dangl = wahl(DANGL);
+  S.dangl = DANGL_JE[S.spiel] && Math.random() < .6 ? wahl(DANGL_JE[S.spiel]) : wahl(DANGL);
   S.punkte = Math.max(0, Math.floor(Number(n)) || 0); S.mode = 'over'; S.overT = S.t; S.rekord = false;
   if (S.punkte > S.best[S.spiel]){ S.best[S.spiel] = S.punkte; S.rekord = true; schreib(I.key, String(S.punkte)); }
   if (S.spiel === 'kevin' && !S.kevinFertig){ S.kevinFertig = true; schreib('rbarcade-kevin-fertig', '1'); }
