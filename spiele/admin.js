@@ -1,170 +1,349 @@
-/* RB ARCADE – Der stille Admin (Lux): Zu Grabe getragen. Siehe ENTWICKLER.md */
+/* RB ARCADE – Der stille Admin (Lux): Der trockene Spruch. Siehe ENTWICKLER.md
+   Am Stammtisch reden alle durcheinander. Wird es kurz still, tippt man: Lux lässt einen trockenen Spruch fallen,
+   der ganze Tisch lacht. Ins Laute getippt hört ihn keiner, verpasste Stille ebenso. Später gibt es Fast-Stillen als Falle. */
 (() => {
-  const DINGE = [
-    ['Die Kondition', 'Kondition'], ['Der Trainingsplan', 'Trainingsplan'], ['Die Pünktlichkeit', 'Pünktlichkeit'],
-    ['Der letzte Sieg (1865)', 'letzter Sieg'], ['Das Fersentor', 'Fersentor'], ['Die Aufstiegsträume', 'Aufstiegsträume'],
-    ['Das Fair Play', 'Fair Play'], ['Die Trainingsbeteiligung', 'Trainingsbeteiligung'], ['Der Vorsatz fürs neue Jahr', 'Vorsatz'],
-    ['Die Abwehr', 'Abwehr'], ['Die Laufbereitschaft', 'Laufbereitschaft'], ['Das Kopfballspiel', 'Kopfballspiel'],
-    ['Die Taktiktafel', 'Taktiktafel'], ['Die Viererkette', 'Viererkette'], ['Das Aufwärmen', 'Aufwärmen'],
-    ['Die Abseitsfalle', 'Abseitsfalle'], ['Die Sixpack-Pläne', 'Sixpack-Pläne'], ['Das Dehnen', 'Dehnen'],
-    ['Der Matchplan', 'Matchplan'], ['Die Zu-Null-Serie', 'Zu-Null-Serie'], ['Das alkoholfreie Bier', 'alkoholfreies Bier'],
-    ['Die Schienbeinschoner', 'Schienbeinschoner'], ['Die Mannschaftssitzung', 'Mannschaftssitzung'], ['Der Doppelpass', 'Doppelpass'],
+  // Lux' Sprüche: zwei Drittel Verein und JHV, ein Drittel Selbstironie aus dem Hauptberuf
+  const SPRUECHE = [
+    'Training abgesagt. Drei Zusagen. Rekord.',
+    'Letzter Sieg 1865. Wir bauen auf.',
+    '13 Turniere. Dabei sein ist alles.',
+    'Wegi trifft mit der Ferse. Laut Wegi.',
+    'Das Knie vom Coach hat einen eigenen Spielerpass.',
+    'Ohne Tobi wären wir ein Lesekreis.',
+    'Unsere Taktik: Ball zu Tobi.',
+    'Kondition haben wir. Irgendwo.',
+    'Das Bier ist die einzige Viererkette, die hält.',
+    'Dritte Halbzeit: da sind wir Weltklasse.',
+    'Aufgewärmt wird beim Wirt.',
+    'Unser Pressing: Wer zahlt die Runde?',
+    'Die JHV ist unser bestbesuchtes Training.',
+    'Tagesordnungspunkt eins: Wer holt Bier?',
+    'Antrag auf Training. Abgelehnt. Einstimmig.',
+    'Kassabericht: Danke, Bicka.',
+    'Kevin hat sich entschuldigt. Glaub ich.',
+    'Schmölli ist da. Keiner weiß wieso.',
+    'Kay serviert schneller, als wir laufen.',
+    'Otto Rauschbart wär stolz. Vermutlich nicht.',
+    'Wir verlieren mit Stil. Seit 2011.',
+    'Mein Matchplan passt auf einen Bierdeckel.',
+    'Totenstille. Mein Fachgebiet.',
+    'Beruflich hab ich mit Ruhigeren zu tun.',
+    "Ich bin's gewohnt, dass keiner antwortet.",
+    'Die Kondition ist von uns gegangen.',
+    'Das Training ruht in Frieden.',
+    'Zu mir kommen am Ende alle.',
+    'Wir sind nicht tot. Wir schauen nur so.',
+    'Ich trag Schwarz. Passt zu unserer Tabelle.',
+    'Pünktlich bin ich nur beruflich.',
+    'Still sitzen kann ich. Berufskrankheit.',
+    'Der Kader ist fit. Für meine Verhältnisse.',
   ];
   const SPR = {
-    kopf: ['Beigesetzt', 'In Würde', 'Amen.', 'Würdevoll'],
-    rede: ['Die Trauerrede von Lux:', 'Lux findet bewegende Worte:', 'Ein paar Worte von Lux:', 'Lux spricht ergriffen:'],
-    fehl: ['Das war pietätlos.', 'Das war pietätlos. Die Trauergäste tuscheln.', 'Das war pietätlos. Der Sarg liegt im Rasen.',
-      'Das war pietätlos. Das gibt eine Beschwerde.', 'Das war pietätlos. Lux sagt nichts. Er denkt es.'],
-    ende: ['Lux schließt den Friedhof. Wortlos.', 'Der Rest wird verstreut.', 'Für heute ist genug begraben.', 'Lux faltet die Hände. Feierabend.'],
+    lach: ['HAHA!', 'HAHAHA!', 'Der war gut!', 'HA!', 'Hör auf!', 'Oida!'],
+    hae: ['Hä?', 'Was?', 'Wie bitte?', 'Hm?', 'Lauter!'],
+    falle: ['...und dann', 'Übrigens...', 'Eins noch:', 'Moment...', 'Wo war ich?'],
+    ende: ['Lux trinkt aus und sagt nichts mehr.', 'Der Wirt sperrt zu. Lux nickt.', 'Lux denkt sich den Rest.',
+      'Der beste Spruch bleibt heute ungesagt.', 'Lux sagt nichts. Er hat es sich gemerkt.'],
   };
-  const PV = { x: 90, y: 54 }, CW = 34;
-  const GY = () => Math.round(226 + (H - 300) * .6);
-  const CY = () => PV.y + clamp(Math.round((GY() - PV.y) * .42), 60, 110);
+  const LUX = { hemd: '#212121', aermel: '#212121', haar: '#2b2b2b' };
+  // Der Stammtisch, von links. art steuert, wie jemand lärmt.
+  const LEUTE = [
+    { n: 'Bicka', x: 18, art: 'bicka', o: { hemd: '#8d4a1f', aermel: '#8d4a1f', haar: '#3b2a1a' }, rede: ['Kennt ihr den?', 'HAHAHA!', 'Pass auf:', 'HAHA! Gut, oder?'] },
+    { n: 'Wegi', x: 42, art: 'bier', o: { hemd: '#d32f2f', aermel: '#d32f2f', haar: '#6b4a2b', krone: true }, rede: ['Prost!', 'Mit der Ferse!', 'Noch eins!'] },
+    { n: 'Klaus', x: 66, art: 'klaus', o: { hemd: '#1565c0', aermel: '#1565c0', haar: '#6b4a2b' }, rede: ['Polizze?', 'Gut versichert!', 'Hörts zu!'] },
+    { n: 'Lux', x: 90, art: 'lux', o: LUX },
+    { n: 'Schmölli', x: 114, art: 'bier', o: { hemd: '#2e7d32', aermel: '#2e7d32', haar: '#8d5524' }, rede: ['Noch a Runde!', 'Prost!', 'Wirt!'] },
+    { n: 'Koch', x: 138, art: 'disc', o: { hemd: '#00838f', aermel: '#00838f', haar: '#3e2723' }, rede: ['Discgolf!', 'Birdie!', 'Noch ein Burger!'] },
+    { n: 'Dronca', x: 162, art: 'ruhig', o: { hemd: '#455a64', aermel: '#455a64', haar: '#2b2b2b' } },
+  ];
+  const REDNER = [0, 1, 2, 4, 5];                       // wer in der Fast-Stille weiterredet
+  const SCHUEDI = ['Musik!', 'Tanzen!', 'Knie passt!'], KAY = ['Bitte sehr!', 'Noch wer?', 'Ein Stilles für Lux!'];
+  const TY = () => Math.round(H * .56), SX = 34, SY = () => H - 52, KY = () => H - 38;
+  const ZONE = .24, AB = .3, AB_OK = .22;
+  const fenster = n => Math.max(.1, 1.2 * Math.pow(.85, n));     // wird stetig kürzer: irgendwann erwischt es jeden
+  const lautDauer = n => rnd(.7, 2.0) * Math.max(.5, Math.pow(.93, n));
+  const fallenQuote = n => n < 1 ? 0 : Math.min(.5, .2 + .06 * (n - 1));
   let Z;
-  function naechster(){
-    if (!Z.deck.length) Z.deck = misch(DINGE.slice());
-    const n = Z.punkte;
-    Z.ding = Z.deck.pop();
-    Z.amp = rnd(54, 68); Z.om = Math.min(3.6, 1.6 + n * .14); Z.phase = rnd(0, 6.28);
-    Z.gw = n < 3 ? 54 : Math.max(40, 54 - (n - 2) * 2);
-    Z.gx = Math.round(rnd(PV.x - Z.amp + 14, PV.x + Z.amp - 14));
-    Z.lx = Z.gx < PV.x ? Z.gx + Z.gw / 2 + 14 : Z.gx - Z.gw / 2 - 14;
-    Z.sarg = { x: PV.x + Z.amp * Math.sin(Z.phase), y: CY() };
-    Z.ph = 'schwing'; Z.pt = S.t;
-  }
-  function pause(kopf, zeilen, dauer){ Z.ph = 'pause'; Z.rt = dauer; Z.pt = S.t; S.msg = { kopf, zeilen }; }
-  function sarg(x, y){
-    x = Math.round(x); y = Math.round(y);
-    px(x - 15, y - 7, 30, 2, '#8d6e63'); px(x - 17, y - 5, 34, 10, '#6d4c41'); px(x - 15, y + 5, 30, 2, '#4e342e');
-    px(x - 17, y - 5, 34, 1, '#a1887f');
-    px(x - 1, y - 4, 2, 8, '#d7ccc8'); px(x - 4, y - 2, 8, 2, '#d7ccc8');
-    px(x - 13, y + 1, 4, 1, GELB); px(x + 9, y + 1, 4, 1, GELB);
-  }
-  function seile(x, y){
-    g.strokeStyle = '#c8b38a'; g.lineWidth = 1; g.beginPath();
-    g.moveTo(PV.x + .5, PV.y); g.lineTo(Math.round(x) - 13.5, Math.round(y) - 7);
-    g.moveTo(PV.x + .5, PV.y); g.lineTo(Math.round(x) + 13.5, Math.round(y) - 7); g.stroke();
-  }
-  function lux(x, y, sprich){
-    figur(x, y, { blick: 'vorn', hemd: '#212121', aermel: '#212121', haar: '#2b2b2b' });
-    px(x - 1, y - 18, 2, 3, WEISS); px(x, y - 16, 1, 3, '#555');
-    text('Lux', x, y + 3, 1, '#bdbdbd', 'c');
-    if (sprich >= 0){
-      const bx = clamp(x - 14, 2, W - 30), by = y - 44;
-      px(bx, by, 28, 13, SCHWARZ); px(bx + 1, by + 1, 26, 11, WEISS); px(x - 1, by + 13, 3, 2, WEISS); px(x - 1, by + 15, 1, 2, WEISS);
-      text('.'.repeat(Math.min(3, 1 + Math.floor(sprich / .3))), bx + 14, by + 1, 1, SCHWARZ, 'c');
+
+  /* ---------- Zeichnen ---------- */
+  function stube(t, licht){
+    px(0, 19, W, H - 19, '#4a3020');
+    for (let y = 31; y < H; y += 14) px(0, y, W, 1, '#3a2416');
+    const ty = TY();
+    // Kachelofen (Gruß an den Hafnermeister) und Porträt des Gründervaters
+    px(2, ty - 64, 32, 4, '#6d4c41'); px(4, ty - 60, 28, 60, '#e8dcc0');
+    for (let y = ty - 60; y < ty; y += 10) px(4, y, 28, 1, '#bfae8a');
+    for (let x = 4; x < 32; x += 9) px(x, ty - 60, 1, 60, '#bfae8a');
+    const py = ty - 72;
+    px(142, py, 30, 30, '#8d6e63'); px(144, py + 2, 26, 26, '#cfc3a8');
+    px(153, py + 7, 8, 7, HAUT); px(153, py + 5, 8, 2, '#3e2723'); px(155, py + 9, 1, 1, SCHWARZ); px(158, py + 9, 1, 1, SCHWARZ);
+    px(150, py + 13, 14, 9, '#5d4037'); px(152, py + 22, 10, 3, '#5d4037'); px(155, py + 14, 4, 1, '#a1887f');
+    text('1865', 157, py + 32, 1, '#d7ccc8', 'c');
+    // Lampe über Lux: in der Stille geht ihr Licht auf
+    const ly = ty - 84;
+    px(90, 50, 1, ly - 50, '#2b1a10'); px(84, ly, 13, 5, '#1b5e20'); px(83, ly + 4, 15, 1, '#2e7d32');
+    if (licht > 0){
+      g.fillStyle = 'rgba(255,236,170,' + (.07 + .1 * licht).toFixed(3) + ')';
+      g.beginPath(); g.moveTo(84, ly + 5); g.lineTo(97, ly + 5); g.lineTo(122, ty); g.lineTo(59, ty); g.closePath(); g.fill();
+      px(88, ly + 5, 5, 1, licht > .6 ? '#fff59d' : '#c9b458');
     }
+    // Wimpel, Stammtisch-Schild, Uhr
+    px(8, 36, 2, 20, '#8d6e63'); px(10, 36, 18, 4, SCHWARZ); px(10, 40, 14, 4, WEISS); px(10, 44, 10, 4, GELB);
+    px(46, 35, 88, 15, '#3e2723'); px(47, 36, 86, 13, '#6d4c41'); text('Stammtisch', W / 2, 39, 1, GELB, 'c');
+    const cx = 162, cy = 43;
+    px(cx - 7, cy - 9, 14, 18, '#3e2723'); px(cx - 9, cy - 7, 18, 14, '#3e2723'); px(cx - 6, cy - 7, 12, 14, '#efe6d0'); px(cx - 7, cy - 6, 14, 12, '#efe6d0');
+    px(cx, cy - 5, 1, 5, SCHWARZ);
+    const a = t * .5, hx = Math.round(Math.cos(a) * 4), hy = Math.round(Math.sin(a) * 4);
+    px(cx + Math.round(hx / 2), cy + Math.round(hy / 2), 1, 1, SCHWARZ); px(cx + hx, cy + hy, 1, 1, SCHWARZ);
+    // Boden vor dem Tisch
+    px(0, ty + 30, W, H - ty - 30, '#5a3d28');
+    for (let y = ty + 40; y < H; y += 12) px(0, y, W, 1, '#4a3020');
   }
-  function friedhof(n){   // n: Kreuze der heute Beigesetzten
-    for (let y = 19, i = 0; y < H; y += 10, i++) px(0, y, W, 10, ['#2a2f3a', '#2e3440', '#323846', '#363d4c'][Math.min(3, i >> 2)]);
-    px(130, 64, 12, 12, '#cfd8dc'); px(128, 66, 2, 8, '#cfd8dc'); px(142, 66, 2, 8, '#cfd8dc'); px(132, 62, 8, 2, '#cfd8dc');
-    const gy = GY();
-    // Hügel und alte Steine
-    px(0, gy - 22, W, 22, '#28331f');
-    for (let i = 0; i < 7; i++){ const x = 8 + i * 26 + (i % 2) * 6; px(x, gy - 18 - (i % 3) * 2, 9, 12, '#5f6b70'); px(x + 1, gy - 20 - (i % 3) * 2, 7, 2, '#5f6b70'); }
-    // Kreuze der heute Beigesetzten
-    for (let k = 0; k < n; k++){ const x = 6 + (k * 37) % 168, y = gy - 4 - (k % 2) * 3; px(x, y - 9, 2, 10, '#e0e0e0'); px(x - 2, y - 7, 6, 2, '#e0e0e0'); }
-    px(0, gy, W, H - gy, '#3b4a2f');
-    for (let i = 0; i < 30; i++) px((i * 41) % W, gy + 4 + (i * 13) % (H - gy - 6), 2, 1, '#4b5d3a');
-    // Gerüst
-    px(4, PV.y - 2, 3, gy - PV.y + 6, '#5d4037'); px(W - 7, PV.y - 2, 3, gy - PV.y + 6, '#5d4037');
-    px(2, PV.y - 4, W - 4, 4, '#795548'); px(PV.x - 2, PV.y, 5, 2, '#3e2723');
+  function blase(x, yb, s){
+    const sc = 1, w = tw(s, sc) + 6, h = 7 * sc + 4, bx = Math.round(clamp(x - w / 2, 1, W - w - 1));
+    px(bx, yb - h, w, h, WEISS); px(bx - 1, yb - h + 1, 1, h - 2, WEISS); px(bx + w, yb - h + 1, 1, h - 2, WEISS);
+    const tx = clamp(Math.round(x) - 1, bx + 1, bx + w - 4); px(tx, yb, 3, 2, WEISS); px(tx + 1, yb + 2, 1, 1, WEISS);
+    text(s, bx + w / 2, yb - h + 2, sc, SCHWARZ, 'c');
   }
-  function grab(gx, gw){
-    const gy = GY(), l = Math.round(gx - gw / 2);
-    px(l - 2, gy + 2, gw + 4, 16, '#5d4037');
-    px(l, gy + 4, gw, 12, '#140c06'); px(l, gy + 4, gw, 2, '#2b1a0e');
-    px(l + gw + 3, gy + 8, 14, 6, '#6d4c41'); px(l + gw + 6, gy + 5, 8, 3, '#6d4c41');
+  function luxBlase(zeilen){
+    const ty = TY(), w = Math.max(...zeilen.map(z => tw(z))) + 12, h = zeilen.length * 9 + 7;
+    const bx = Math.round(clamp(90 - w / 2, 2, W - w - 2)), yb = ty - 24;
+    px(bx - 1, yb - h - 1, w + 2, h + 2, SCHWARZ); px(bx, yb - h, w, h, WEISS);
+    px(88, yb, 5, 2, SCHWARZ); px(89, yb, 3, 2, WEISS); px(89, yb + 2, 2, 2, SCHWARZ); px(90, yb + 2, 1, 1, WEISS);
+    zeilen.forEach((z, i) => text(z, W / 2 + (bx + w / 2 - W / 2), yb - h + 4 + i * 9, 1, SCHWARZ, 'c'));
   }
+  // st.zust(i) -> { s: Sprechblase oder null, auf: redet, lacht }
+  function sitz(p, i, st, ty, BL){
+    const t = st.t, x = p.x, y = ty + 8, z = st.zust(i);
+    const ha = z.s && z.s.startsWith('HA');
+    let arme = '', hupf = 0, kopf = 0, hoch = null;
+    if (z.lacht){ arme = i % 3 === 1 ? 'hoch' : ''; hupf = Math.floor(t * 12 + i) % 2; }
+    else if (z.auf){
+      if (p.art === 'bicka'){ arme = ha ? 'hoch' : 'breit'; hupf = ha ? Math.floor(t * 14) % 2 : 0; }
+      else if (p.art === 'bier' && z.s === 'Prost!'){ arme = 'hoch'; hoch = 'bier'; }
+      else if (p.art === 'disc' && z.s === 'Discgolf!'){ arme = 'hoch'; hoch = 'disc'; }
+      else if (p.art === 'klaus') arme = Math.floor(t * 1.5) % 2 ? 'breit' : '';
+    } else if (p.art === 'ruhig' && st.nick) kopf = Math.floor(t * .8) % 3 === 0 ? 1 : 0;
+    figur(x, y, Object.assign({ blick: 'vorn', arme, hupf, kopf, mund: z.lacht ? 'froh' : '' }, p.o));
+    const ky = y - 25 - hupf + kopf;
+    if (p.art === 'bicka') px(x - 4, y - 16 - hupf, 8, 6, '#5d3a1a');
+    if (p.art === 'disc') px(x - 4, ky + 1, 8, 1, '#ff9800');
+    if (p.art === 'ruhig'){ px(x - 6, ky, 12, 1, '#3e2723'); px(x - 4, ky - 3, 8, 3, '#3e2723'); px(x - 4, ky - 1, 8, 1, '#8d6e63'); }
+    if (p.art === 'lux'){ px(x - 1, y - 18, 2, 3, WEISS); px(x, y - 16, 1, 3, '#555'); }
+    if (z.lacht) px(x - 2, ky + 5, 4, 2, '#4a1508');
+    else if (z.auf && Math.floor(t * 9 + i * 3) % 2 === 0) px(x - 1, ky + 5, 3, 2, '#4a1508');
+    if (hoch === 'bier'){ px(x + 4, ky - 4, 5, 7, '#ffc107'); px(x + 4, ky - 6, 5, 2, WEISS); }
+    if (hoch === 'disc') px(x + 3, ky - 3, 7, 2, '#ff5722');
+    p.hoch = hoch;
+    if (z.s) BL.push({ x, s: z.s, ebene: p.art === 'lux' ? 1 : 0 });
+  }
+  function tisch(ty){
+    px(0, ty - 1, W, 6, '#8d6e63'); px(0, ty + 5, W, 24, '#5d4037'); px(0, ty + 28, W, 2, '#3e2723');
+    LEUTE.forEach((p, i) => {
+      const x = p.x;
+      if (p.art === 'lux'){ px(x + 5, ty - 6, 4, 8, '#b3e5fc'); px(x + 5, ty - 6, 4, 1, WEISS); px(x + 6, ty - 3, 2, 4, '#e1f5fe'); }
+      else if (!p.hoch){ px(x + 5, ty - 6, 5, 8, '#ffc107'); px(x + 5, ty - 8, 5, 2, WEISS); px(x + 10, ty - 4, 1, 4, '#e0e0e0'); }
+      text(p.n, x, ty + (i % 2 ? 18 : 9), 1, p.art === 'lux' ? GELB : '#d7ccc8', 'c');
+    });
+  }
+  function schuedi(t, tanzt, BL, s){
+    const fy = SY(), ph = Math.floor(t * 4) % 2;
+    if (tanzt) figur(SX, fy, { blick: 'vorn', hemd: '#d32f2f', aermel: '#d32f2f', haar: HAUT, mund: 'froh', arme: ph ? 'hoch' : 'breit', hupf: ph ? 2 : 0, bein: ph ? 1 : 2 });
+    else figur(SX, fy, { blick: 'vorn', hemd: '#d32f2f', aermel: '#d32f2f', haar: HAUT });
+    text('Schüdi', SX, fy + 3, 1, '#d7ccc8', 'c');
+    if (s) BL.push({ x: SX, y: fy - 29, s, boden: true });
+  }
+  function kay(x, t, geht, BL, s){
+    const y = KY();
+    figur(x, y, { blick: 'vorn', hemd: WEISS, aermel: WEISS, haar: '#2b2b2b', bein: geht ? 1 + Math.floor(t * 8) % 2 : 0 });
+    px(x + 5, y - 20, 13, 2, '#cfcfcf'); px(x + 7, y - 25, 3, 5, '#ffc107'); px(x + 12, y - 25, 3, 5, '#ffc107'); px(x + 7, y - 26, 3, 1, WEISS); px(x + 12, y - 26, 3, 1, WEISS);
+    if (x > 9 && x < W - 9) text('Kay', x, y + 2, 1, WEISS, 'c');
+    if (s) BL.push({ x, y: y - 29, s, boden: true });
+  }
+  function balken(v, lampe){
+    text('Lärm', 4, 23, 1, WEISS);
+    px(31, 21, 94, 9, SCHWARZ);
+    const w = Math.round(92 * clamp(v, 0, 1));
+    px(32, 22, w, 7, v > .6 ? '#e53935' : v > ZONE ? GELB : '#66bb6a');
+    px(32 + Math.round(92 * ZONE), 21, 1, 9, '#777');
+    px(129, 21, 47, 9, SCHWARZ); px(130, 22, 45, 7, lampe ? '#66bb6a' : '#1e3320');
+    text('Still', 152, 22, 1, lampe ? SCHWARZ : '#3f6b45', 'c');
+  }
+  // Gemeinsame Szene für Spiel, Intro und Titelbild
+  function szene(st){
+    stube(st.t, st.licht == null ? .3 : st.licht);
+    const ty = TY(), BL = [];
+    LEUTE.forEach((p, i) => sitz(p, i, st, ty, BL));
+    tisch(ty);
+    schuedi(st.t, st.tanzt, BL, st.sagS);
+    kay(Math.round(st.kx), st.t, st.kayGeht, BL, st.sagK);
+    // Blasen auf Höhen verteilen, damit sich keine überdecken
+    const reihen = [[], [], [], []];
+    BL.forEach(b => {
+      if (b.boden){ blase(b.x, b.y, b.s); return; }
+      const w = tw(b.s) + 8, l = clamp(b.x - w / 2, 1, W - w - 1), r = l + w;
+      let k = b.ebene || 0;
+      while (k < 3 && reihen[k].some(q => l < q[1] + 2 && r > q[0] - 2)) k++;
+      reihen[k].push([l, r]); blase(b.x, ty - 21 - k * 12, b.s);
+    });
+    if (st.lux) luxBlase(st.lux);
+    balken(st.pegel, st.lampe);
+  }
+  // was jemand im Lärm sagt (nur aus der Zeit berechnet)
+  function laber(i, t, liste){
+    if (!liste || Math.sin(t * 2.3 + i * 1.7) < -.25) return null;
+    return liste[Math.floor(t * .7 + i * .37) % liste.length];
+  }
+  const LAUT = { s: null, auf: true, lacht: false }, STILL = { s: null, auf: false, lacht: false };
+  function lautZust(i, t){ const p = LEUTE[i]; if (!p.rede) return STILL; return { s: laber(i, t, p.rede), auf: true, lacht: false }; }
+
   registriere({
     id: 'admin', name: 'Der stille Admin', titel: ['Stiller', 'Admin'],
-    hilfe: ['Zu Grabe getragen:', 'Tippe, wenn der Sarg genau', 'über dem Grab hängt.', 'Daneben ist pietätlos.'],
+    hilfe: ['Am Stammtisch ist es laut.', 'Wird es kurz still: tippen!', 'Lux sagt einen Spruch.', 'Zu früh oder zu spät: Hä?'],
     figur: { blick: 'vorn', hemd: '#212121', aermel: '#212121', haar: '#2b2b2b' },
-    deko: (x, y) => { px(x + 56, y + 20, 18, 8, '#6d4c41'); px(x + 57, y + 19, 16, 1, '#8d6e63'); px(x + 64, y + 21, 2, 6, '#d7ccc8'); px(x + 62, y + 23, 6, 1, '#d7ccc8');
-      px(x + 14, y + 12, 2, 14, '#e0e0e0'); px(x + 11, y + 15, 8, 2, '#e0e0e0'); },
-    info: { key: 'rbarcade-admin-best', titel: 'Ruhe sanft',
-      raenge: [[20, 'Der stille Admin', 'Kein Wort. Nur perfekte Arbeit.'], [14, 'Zeremonienmeister', 'Würdevoll, pünktlich, schwarz gekleidet.'],
-               [9, 'Sargträger', 'Stark im Tragen, still im Reden.'], [5, 'Totengräber-Lehrling', 'Die Schaufel hält er schon richtig.'],
-               [1, 'Friedhofsgärtner', 'Wenigstens die Blumen sind schön.'], [0, 'Pietätlos', 'Kein einziger Sarg im Grab.']],
-      wort: n => n === 1 ? 'würdige Beisetzung' : 'würdige Beisetzungen',
-      teil: n => `Der stille Admin: ${n} ${n === 1 ? 'würdige Beisetzung' : 'würdige Beisetzungen'}, die Trauerrede war kurz` },
-    punkte: () => Z.punkte, dbg: () => Z,
-    hintergrund: () => { friedhof(0); grab(60, 54); seile(96, CY()); sarg(96, CY()); lux(108, GY() + 14, -1); },
-    // Intro: Der Sarg pendelt aus, schwebt über dem Grab und senkt sich feierlich.
-    // Lux nimmt den Hut ab und hält eine Trauerrede: "...".
-    introDauer: 2.4,
-    intro(u){
-      friedhof(0);
-      const gy = GY(), cy = CY(), GX = 90, LX = 136, SENK = 1.0, ZU = 1.8, HUT = 1.95;
-      if (u < 2.4){ px(0, 20, W, 25, 'rgba(0,0,0,.45)'); text('Wir verabschieden:', W / 2, 23, 1, '#9e9e9e', 'c'); text('Die Kondition', W / 2, 33, 1, GELB, 'c'); }
-      grab(GX, 54);
-      if (u < ZU){
-        const p = Math.min(1, u / SENK), x = GX + 58 * Math.pow(1 - p, 1.5) * Math.sin(u * 6 + 1.2);
-        const q = clamp((u - SENK) / (ZU - SENK), 0, 1), y = lerp(cy, gy + 26, q * q);
-        g.save(); g.beginPath(); g.rect(0, 0, W, gy + 16); g.clip();
-        seile(x, y); sarg(x, y);
-        g.restore();
-      } else { const l = GX - 27; px(l, gy + 4, 54, 12, '#4e342e'); px(l + 2, gy + 3, 50, 2, '#6d4c41'); }
-      // Lux, erst mit Hut, dann den Hut in den Händen
-      lux(LX, gy + 14, u >= 2.1 ? u - 2.1 : -1);
-      const ly = gy + 14;
-      if (u < HUT + .1){ const hb = u >= HUT ? 3 : 0; px(LX - 6, ly - 27 - hb, 12, 2, '#111'); px(LX - 4, ly - 32 - hb, 8, 5, '#111'); px(LX - 4, ly - 28 - hb, 8, 1, '#424242'); }
-      else { px(LX - 5, ly - 13, 10, 2, '#111'); px(LX - 4, ly - 11, 8, 4, '#111'); }
-      if (introKreuzt(SENK)) pieps(392, 0, .1, .04, 0, 'triangle');
-      if (introKreuzt(ZU)) [262, 330, 392, 523].forEach((f, i) => pieps(f, i * .12, i === 3 ? .4 : .12, .04, 0, 'triangle'));
-      if (introKreuzt(HUT + .1)) pieps(220, 0, .06, .03);
+    deko: (x, y) => {
+      px(x + 52, y + 4, 26, 11, WEISS); px(x + 51, y + 5, 1, 9, WEISS); px(x + 78, y + 5, 1, 9, WEISS); px(x + 54, y + 15, 3, 2, WEISS);
+      text('...', x + 65, y + 6, 1, SCHWARZ, 'c');
+      px(x + 14, y + 34, 5, 9, '#b3e5fc'); px(x + 14, y + 34, 5, 1, WEISS);
     },
-    neu(){ Z = { punkte: 0, leben: 3, deck: [], ph: 'schwing', pt: 0, rt: 0, ok: false, ding: null, sarg: null }; naechster(); },
+    info: { key: 'rbarcade-admin2-best', titel: 'Stille',
+      raenge: [[14, 'Der stille Admin', 'Sagt wenig. Sitzt immer.'], [11, 'Meister der Pointe', 'Ein Satz. Der Tisch liegt am Boden.'],
+               [8, 'Stammtisch-Legende', 'Redet er, wird es still.'], [5, 'Pointen-Lehrling', 'Gutes Timing. Meistens.'],
+               [1, 'Zwischenrufer', 'Einer hat gelacht. Aus Höflichkeit.'], [0, 'Ungehört', 'Keiner hat dich gehört.']],
+      wort: n => n === 1 ? 'trockener Spruch' : 'trockene Sprüche',
+      teil: n => `Der stille Admin: ${n} ${n === 1 ? 'trockener Spruch' : 'trockene Sprüche'}, der Tisch hat gelacht` },
+    punkte: () => Z.punkte, dbg: () => Z,
+    hintergrund: () => szene({ t: 0, zust: () => STILL, tanzt: false, kx: 128, kayGeht: false, pegel: .03, lampe: true, licht: 1 }),
+    // Intro: Alle reden durcheinander. Plötzlich Stille. Lux: "Totenstille. Mein Fachgebiet." Der Tisch biegt sich vor Lachen.
+    // Lux verzieht keine Miene. Ganz zum Schluss lacht auch Dronca.
+    introDauer: 2.6,
+    intro(u){
+      const AB0 = .8, ST = 1.05, SP = 1.2, LA = 2.25, DR = 3.0, OFF = [.2, .05, .16, 0, .1, .24, 0];
+      const lach = u >= LA, laut = u < AB0;
+      const zust = i => {
+        if (lach){
+          if (LEUTE[i].art === 'lux') return STILL;
+          if (LEUTE[i].art === 'ruhig') return u >= DR ? { s: u < DR + .7 ? 'haha.' : null, auf: true, lacht: true } : STILL;
+          return { s: i % 2 === 0 ? (i === 0 ? 'HAHAHA!' : wahlFest(SPR.lach, i)) : null, auf: true, lacht: true };
+        }
+        if (laut || (u < ST && u - AB0 < OFF[i])) return lautZust(i, u);
+        return STILL;
+      };
+      const pegel = laut ? .85 + .12 * Math.sin(u * 23) : u < ST ? lerp(.95, .03, (u - AB0) / (ST - AB0)) : lach ? .9 + .08 * Math.sin(u * 19) : .03;
+      szene({ t: u, zust, tanzt: laut || lach, kx: 40 + Math.min(u, AB0) * 30 + (lach ? (u - LA) * 30 : 0), kayGeht: laut || lach,
+        sagS: laut ? laber(7, u, SCHUEDI) : null, sagK: laut ? laber(8, u, KAY) : null,
+        lux: u >= SP && !lach ? umbruch('Totenstille. Mein Fachgebiet.', 24) : null, pegel, lampe: u >= ST - .05 && !lach,
+        licht: laut || lach ? .3 : u < ST ? lerp(.3, 1, (u - AB0) / (ST - AB0)) : 1 });
+      for (let k = .05; k < AB0; k += .09) if (introKreuzt(k)) pieps(140 + (k * 977) % 120, 0, .06, .012, 120 + (k * 613) % 150, 'triangle');
+      if (introKreuzt(ST)) pieps(2000, 0, .012, .012);
+      if (introKreuzt(SP)){ pieps(165, 0, .1, .03, 0, 'triangle'); pieps(147, .12, .14, .03, 0, 'triangle'); }
+      if (introKreuzt(1.6)) pieps(2000, 0, .012, .012);
+      if (introKreuzt(LA)) lachTon();
+      if (introKreuzt(DR)) [392, 370].forEach((f, j) => pieps(f, j * .14, .08, .02, 0, 'triangle'));
+    },
+    neu(){
+      Z = { punkte: 0, leben: 3, ph: 'laut', pt: S.t, dauer: 1.6, pegel: 1, deck: misch(SPRUECHE.slice()), spruch: null, zeilen: null,
+            off: LEUTE.map(() => rnd(0, AB_OK)), sp: 0, falle: '', zwang: false, art: '', hae: [], lach: [], kx: 120, tanz: 0, mt: 0, tick: 0,
+            fallen: 0, verpasst: 0, daneben: 0, ruhe: 0 };
+    },
     tipp(p){
-      if (Z.ph === 'pause'){ if (S.t - Z.pt > .7 && Z.leben > 0) Z.rt = Math.min(Z.rt, .05); return; }
       if (p && p.x > W - 30 && p.y > H - 28) return;
-      if (Z.ph !== 'schwing' || S.t - Z.pt < .3) return;
-      const d = Math.abs(Z.sarg.x - Z.gx), tol = (Z.gw - CW) / 2 + 3;
-      Z.d = d;
-      if (d <= tol){ Z.ph = 'senken'; Z.pt = S.t; Z.x0 = Z.sarg.x; pieps(392, 0, .1, .04, 0, 'triangle'); }
-      else { Z.ph = 'fall'; Z.pt = S.t; Z.vy = 0; pieps(300, 0, .12, .05, 120); }
+      const el = S.t - Z.pt;
+      if (Z.ph === 'still' || (Z.ph === 'ab' && el > AB_OK)) spruch();
+      else if (Z.ph === 'laut' || Z.ph === 'ab'){ if (Z.ruhe <= 0) patzer('laut'); }
+      else if (Z.ph === 'fast') patzer('fast');
     },
     update(dt){
-      const s = Z.sarg;
-      if (Z.ph === 'schwing'){
-        Z.phase += Z.om * dt; s.x = PV.x + Z.amp * Math.sin(Z.phase); s.y = CY();
-      } else if (Z.ph === 'senken'){
-        const p = Math.min(1, (S.t - Z.pt) / .8);
-        s.x = lerp(Z.x0, Z.gx, Math.min(1, p * 3)); s.y = lerp(CY(), GY() + 26, p * p);
-        if (p >= 1){
-          Z.punkte++; Z.ok = true; konfetti(Z.gx, GY() - 4, 10); S.blitz = .04;
-          [262, 330, 392, 523].forEach((f, i) => pieps(f, i * .12, i === 3 ? .4 : .12, .04, 0, 'triangle'));
-          pause(wahl(SPR.kopf), umbruch(`Ruhe in Frieden, ${Z.ding[1]}.`, 26).concat(umbruch(wahl(SPR.rede), 26)), 1.9);
+      const el = S.t - Z.pt, n = Z.punkte;
+      const ziel = { laut: 1, lach: .95, patzer: Z.art === 'fast' ? .4 : 1, fast: .38, aus: .15 }[Z.ph] || 0;
+      Z.pegel += (ziel - Z.pegel) * Math.min(1, dt * 10);
+      Z.ruhe -= dt;
+      const lebhaft = ['laut', 'lach', 'patzer'].includes(Z.ph) && !(Z.ph === 'patzer' && Z.art === 'fast');
+      if (lebhaft){ Z.kx += 18 * dt; if (Z.kx > W + 30) Z.kx = -30; Z.tanz += dt; }
+      // Gemurmel: setzt in der Stille wirklich aus
+      Z.mt -= dt;
+      if (Z.mt <= 0){
+        if (Z.pegel > .5){ pieps(rnd(130, 260), 0, rnd(.04, .08), .012, rnd(110, 280), 'triangle'); Z.mt = rnd(.05, .11); }
+        else if (Z.ph === 'fast' || (Z.ph === 'patzer' && Z.art === 'fast')){ pieps(rnd(150, 200), 0, .05, .01, 0, 'triangle'); Z.mt = rnd(.14, .24); }
+        else Z.mt = .05;
+      }
+      if (Z.ph === 'still' || Z.ph === 'spruch'){ Z.tick -= dt; if (Z.tick <= 0){ pieps(2000, 0, .012, .012); Z.tick = .5; } }
+      if (Z.ph === 'laut'){
+        if (el >= Z.dauer){
+          if (!Z.zwang && Math.random() < fallenQuote(n)){
+            Z.ph = 'fast'; Z.pt = S.t; Z.dauer = rnd(.8, 1.3); Z.sp = wahl(REDNER); Z.falle = wahl(SPR.falle); Z.fallen++;
+          } else { Z.ph = 'ab'; Z.pt = S.t; Z.off = LEUTE.map(() => rnd(0, AB_OK)); Z.zwang = false; }
         }
-      } else if (Z.ph === 'fall'){
-        Z.vy += 600 * dt; s.y += Z.vy * dt;
-        if (s.y >= GY() + 8){
-          s.y = GY() + 8; Z.leben--; Z.ok = false; S.beben = .3; snd.fehler();
-          if (navigator.vibrate) try { navigator.vibrate(70); } catch(e){}
-          if (Z.leben > 0) pause('Daneben!', umbruch(wahl(SPR.fehl), 26), 1.6);
-          else pause('Amen.', umbruch('Das war pietätlos. ' + wahl(SPR.ende), 26), 2.4);
+      } else if (Z.ph === 'ab'){
+        if (el >= AB){ Z.ph = 'still'; Z.pt = S.t; Z.dauer = fenster(n); Z.tick = 0; }
+      } else if (Z.ph === 'still'){
+        if (el >= Z.dauer){ Z.verpasst++; patzer('spaet'); }
+      } else if (Z.ph === 'fast'){
+        if (el >= Z.dauer) laut(rnd(.35, .8), n < 6 || Math.random() < .5);
+      } else if (Z.ph === 'spruch'){
+        if (el >= Z.dauer){
+          Z.ph = 'lach'; Z.pt = S.t; Z.punkte++;
+          Z.lach = LEUTE.map((p, i) => i === 0 ? 'HAHAHA!' : Math.random() < .45 ? wahl(SPR.lach) : null);
+          S.beben = .15; konfetti(90, TY() - 30, 10); lachTon();
         }
-      } else if (Z.ph === 'pause'){
-        Z.rt -= dt;
-        if (Z.rt <= 0){ S.msg = null; if (Z.leben <= 0){ ende(); return; } naechster(); }
+      } else if (Z.ph === 'lach'){
+        if (el >= .75) laut(lautDauer(n), false);
+      } else if (Z.ph === 'patzer'){
+        if (el >= 1.3){
+          if (Z.leben <= 0){ Z.ph = 'aus'; Z.pt = S.t; S.msg = { kopf: 'Feierabend', zeilen: umbruch(wahl(SPR.ende), 26) }; }
+          else { laut(lautDauer(n), false); Z.ruhe = .25; }
+        }
+      } else if (Z.ph === 'aus'){
+        if (el >= 2.4){ S.msg = null; ende(); }
       }
     },
     zeichne(){
-      friedhof(Math.min(Z.punkte, 30));
-      const s = Z.sarg, gy = GY();
-      px(0, 20, W, 25, 'rgba(0,0,0,.45)');
-      text('Wir verabschieden:', W / 2, 23, 1, '#9e9e9e', 'c');
-      text(Z.ding[0], W / 2, 33, 1, GELB, 'c');
-      grab(Z.gx, Z.gw);
-      const versenkt = Z.ph === 'senken' || (Z.ph === 'pause' && Z.ok);
-      if (versenkt){ g.save(); g.beginPath(); g.rect(0, 0, W, gy + 16); g.clip(); }
-      if (!(Z.ph === 'pause' && Z.ok)){ if (Z.ph !== 'fall' && !(Z.ph === 'pause' && !Z.ok)) seile(s.x, s.y); sarg(s.x, s.y); }
-      if (versenkt) g.restore();
-      if (Z.ph === 'pause' && Z.ok){ const l = Math.round(Z.gx - Z.gw / 2); px(l, gy + 4, Z.gw, 12, '#4e342e'); px(l + 2, gy + 3, Z.gw - 4, 2, '#6d4c41'); }
-      lux(Z.lx, gy + 14, Z.ph === 'pause' && Z.ok && S.t - Z.pt > .35 ? S.t - Z.pt - .35 : -1);
-      kopfzeile('Särge', pad3(Z.punkte), Z.leben);
-      if (Z.punkte < 2 && Z.ph === 'schwing'){ px(16, H - 22, W - 32, 15, SCHWARZ); text('Tippen = Absenken', W / 2, H - 18, 1, GELB, 'c'); }
-      if (S.msg && Z.ph === 'pause' && Z.rt > .15) kasten(S.msg.kopf, S.msg.zeilen, WEISS);
+      const el = S.t - Z.pt, ph = Z.ph, t = S.t;
+      const zust = i => {
+        const p = LEUTE[i];
+        if (ph === 'lach') return p.art === 'lux' ? STILL : { s: Z.lach[i], auf: true, lacht: true };
+        if (ph === 'laut' || (ph === 'ab' && el < Z.off[i])) return lautZust(i, t);
+        if (ph === 'fast') return i === Z.sp ? { s: Z.falle, auf: true, lacht: false } : STILL;
+        if (ph === 'patzer'){
+          if (p.art === 'lux') return Z.art === 'spaet' ? STILL : { s: '...', auf: false, lacht: false };
+          if (Z.art === 'fast') return i === Z.sp ? { s: 'Ich red noch!', auf: true, lacht: false } : STILL;
+          if (Z.art === 'laut' && (i === 2 || i === 4)) return { s: Z.hae[i === 2 ? 0 : 1], auf: true, lacht: false };
+          return lautZust(i, t);
+        }
+        return STILL;
+      };
+      const lebhaft = ph === 'laut' || ph === 'lach' || (ph === 'patzer' && Z.art !== 'fast');
+      const lampe = ph === 'still' || ph === 'spruch' || (ph === 'ab' && el > AB_OK);
+      const zappel = lebhaft ? .88 + .12 * Math.sin(t * 23) : ph === 'fast' ? 1 + .12 * Math.sin(t * 17) : 1;
+      szene({ t, zust, nick: true, tanzt: lebhaft, kx: Z.kx, kayGeht: lebhaft,
+        sagS: ph === 'laut' || (ph === 'patzer' && Z.art !== 'fast') ? laber(7, t, SCHUEDI) : null,
+        sagK: ph === 'laut' || (ph === 'patzer' && Z.art !== 'fast') ? laber(8, t, KAY) : null,
+        lux: ph === 'spruch' ? Z.zeilen : null, pegel: Z.pegel * zappel, lampe,
+        licht: ph === 'still' || ph === 'spruch' ? 1 : ph === 'ab' ? lerp(.3, 1, Math.min(1, el / AB)) : .3 });
+      if (ph === 'patzer' && Z.art === 'spaet'){
+        const y = TY() - 70;
+        text('Zu spät!', W / 2 + 1, y + 1, 2, SCHWARZ, 'c'); text('Zu spät!', W / 2, y, 2, '#ff5252', 'c');
+      }
+      kopfzeile('Lacher', pad3(Z.punkte), Z.leben);
+      if (Z.punkte < 2 && ['laut', 'ab', 'still', 'fast'].includes(ph)){
+        px(8, H - 22, 134, 15, SCHWARZ); text('Stille = Tippen', 75, H - 18, 1, lampe && Math.floor(t * 6) % 2 ? WEISS : GELB, 'c');
+      }
+      if (S.msg && ph === 'aus' && el < 2.25) kasten(S.msg.kopf, S.msg.zeilen, WEISS);
     },
   });
+  function wahlFest(liste, i){ return liste[i % liste.length]; }
+  function lachTon(){ [523, 494, 523, 494, 440, 392].forEach((f, i) => pieps(f, i * .09, .07, .03)); }
+  function laut(d, zwang){ Z.ph = 'laut'; Z.pt = S.t; Z.dauer = d; Z.zwang = zwang; }
+  function spruch(){
+    if (!Z.deck.length) Z.deck = misch(SPRUECHE.slice());
+    Z.spruch = Z.deck.pop(); Z.zeilen = umbruch(Z.spruch, 24);
+    Z.ph = 'spruch'; Z.pt = S.t; Z.dauer = Math.min(2, 1 + Z.spruch.length * .022); Z.tick = .25;
+    pieps(165, 0, .1, .03, 0, 'triangle'); pieps(147, .12, .14, .03, 0, 'triangle');
+  }
+  function patzer(art){
+    Z.leben--; Z.ph = 'patzer'; Z.pt = S.t; Z.art = art; Z.hae = [wahl(SPR.hae), wahl(SPR.hae)];
+    if (art !== 'spaet') Z.daneben++;
+    S.beben = .25; snd.fehler();
+    if (navigator.vibrate) try { navigator.vibrate(70); } catch(e){}
+  }
 })();

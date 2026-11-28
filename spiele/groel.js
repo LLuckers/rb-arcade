@@ -5,26 +5,61 @@
    einmal mit ...#takt in der Adresse (mittippen). Ohne ZEITEN läuft alles, nur ohne Text. */
 (() => {
   const BPM = 134.01, PHASE = .24, SCHLAG = 60 / BPM;        // Schlag k liegt bei PHASE + k * SCHLAG
-  // [Text, Art]: z = Zeile vom Sänger, e = Echo (alle grölen mit)
-  const R = [['Noch a Runde!', 'z'], ['(Noch a Runde!)', 'e'], ['Nur a Sekunde!', 'z'], ['(Nur a Sekunde!)', 'e'],
-    ["Game over? Schnell a Ausred' g'funden!", 'z'], ['Und dann: noch a Runde!', 'z']];
-  const ZEILEN = [
-    ['Münze rein! Daumen raus!', 'z'],
-    ['Am Platz hat keiner je trainiert,', 'z'], ['am Handy wird jetzt durchmarschiert.', 'z'],
-    ['Ein Daumen reicht, mehr brauchst du nicht,', 'z'], ['die Kondition fällt nicht ins Gewicht.', 'z'],
-    ...R,
-    ['Die Ferse zuckt, der Ball fliegt fort,', 'z'], ['der Tormann kam grad noch vor Ort.', 'z'],
-    ['Am Telefon hat kaner Zeit,', 'z'], ['fürs Foto steht nie wer bereit.', 'z'],
-    ...R,
-    ['Der Bestwert wackelt, einer flucht,', 'z'], ['das Ladekabel wird gesucht.', 'z'],
-    ['Der Wirt sperrt zu, das Licht geht aus,', 'z'], ['wir spielen weiter vor dem Haus.', 'z'],
-    ['Drei Leben?', 'z'], ['(Weg!)', 'e'], ['Drei Zusagen?', 'z'], ['(Weg!)', 'e'],
-    ['Ein Training im Jahr?', 'z'], ['(Abgesagt!)', 'e'], ['Aber da...', 'z'], ['(Aber da!)', 'e'], ['Da san ma alle da!', 'z'],
-    ...R, ...R,
-    ['Game over.', 'z'], ['Noch a Runde?', 'z'],
+  // Der Text, wie er im Song wirklich gesungen wird: [Beginn in Sekunden, Text, Art, Beginn jedes Wortes].
+  // Art: z = Zeile vom Sänger, e = Echo (alle grölen mit). Gemessen per Spracherkennung und gegen das Taktraster geprüft.
+  const LIED = [
+    [5.88, "Münze rein! Daumen raus!", 'z', [5.88, 6.54, 10.26, 10.92]],
+    [18.04, "Am Platz hat keiner je trainiert,", 'z', [18.04, 18.16, 18.56, 19.00, 19.78, 20.40]],
+    [21.64, "am Handy wird jetzt durchmarschiert.", 'z', [21.64, 21.74, 22.56, 23.02, 23.54]],
+    [25.15, "Ein Daumen reicht, mehr brauchst du nicht,", 'z', [25.15, 25.30, 25.94, 26.98, 27.08, 27.66, 27.86]],
+    [28.33, "die Kondition fällt nicht ins Gewicht.", 'z', [28.33, 28.48, 29.28, 29.72, 30.48, 31.12]],
+    [32.12, "Noch a Runde!", 'z', [32.12, 32.36, 32.58]],
+    [33.72, "(Noch a Runde!)", 'e', [33.72, 34.12, 34.30]],
+    [35.14, "Nur a Sekunde!", 'z', [35.14, 35.52, 35.82]],
+    [37.14, "(Nur a Sekunde!)", 'e', [37.14, 37.44, 37.62]],
+    [39.20, "Game over? Schnell a Ausred' g'funden!", 'z', [39.20, 39.60, 40.96, 41.10, 41.32, 42.02]],
+    [42.70, "Und dann: noch a Runde!", 'z', [42.70, 43.36, 45.78, 46.36, 46.66]],
+    [53.80, "Die Ferse zuckt, der Ball fliegt fort,", 'z', [53.80, 53.94, 54.48, 55.62, 55.76, 55.96, 56.48]],
+    [57.40, "der Tormann kam grad noch vor Ort.", 'z', [57.40, 57.52, 58.42, 58.86, 59.28, 59.82, 60.12]],
+    [61.02, "Am Telefon hat kaner Zeit,", 'z', [61.02, 61.14, 62.46, 62.90, 63.48]],
+    [64.44, "fürs Foto steht nie wer bereit.", 'z', [64.44, 64.72, 65.26, 65.88, 66.54, 66.92]],
+    [68.04, "Noch a Runde!", 'z', [68.04, 68.18, 68.50]],
+    [69.46, "(Noch a Runde!)", 'e', [69.46, 69.96, 70.10]],
+    [70.96, "Nur a Sekunde!", 'z', [70.96, 71.40, 71.60]],
+    [72.98, "(Nur a Sekunde!)", 'e', [72.98, 73.30, 73.42]],
+    [75.00, "Game over? Schnell a Ausred' g'funden!", 'z', [75.00, 75.40, 76.80, 76.90, 77.12, 77.82]],
+    [78.52, "Und dann: noch a Runde!", 'z', [78.52, 79.16, 81.66, 82.22, 82.48]],
+    [96.76, "Der Bestwert wackelt, einer flucht,", 'z', [96.76, 96.90, 97.56, 98.84, 99.32]],
+    [100.42, "das Ladekabel wird gesucht.", 'z', [100.42, 100.58, 102.08, 102.70]],
+    [104.02, "Der Wirt sperrt zu, das Licht geht aus,", 'z', [104.02, 104.10, 104.32, 104.86, 105.78, 105.96, 106.12, 106.68]],
+    [107.52, "wir spielen weiter vor dem Haus.", 'z', [107.52, 107.64, 108.30, 109.18, 109.76, 110.20]],
+    [110.76, "Drei Leben?", 'z', [110.76, 111.22]],
+    [112.28, "(Weg!)", 'e', [112.28]],
+    [112.70, "Drei Zusagen?", 'z', [112.70, 112.82]],
+    [113.94, "(Weg!)", 'e', [113.94]],
+    [114.68, "Ein Training im Jahr?", 'z', [114.68, 114.90, 115.30, 115.62]],
+    [116.96, "(Abgesagt!)", 'e', [116.96]],
+    [118.00, "Aber da...", 'z', [118.00, 118.26]],
+    [119.08, "(Aber da!)", 'e', [119.08, 119.32]],
+    [119.88, "(Aber da!)", 'e', [119.88, 120.12]],
+    [120.72, "(Aber da!)", 'e', [120.72, 120.96]],
+    [121.64, "Da san ma alle da!", 'z', [121.64, 121.79, 121.94, 122.44, 123.60]],
+    [125.28, "Noch a Runde!", 'z', [125.28, 125.50, 125.74]],
+    [126.94, "(Noch a Runde!)", 'e', [126.94, 127.22, 127.40]],
+    [128.24, "Nur a Sekunde!", 'z', [128.24, 128.60, 128.92]],
+    [130.36, "(Nur a Sekunde!)", 'e', [130.36, 130.56, 130.74]],
+    [132.34, "Game over? Schnell a Ausred' g'funden!", 'z', [132.34, 132.74, 133.88, 134.24, 134.46, 135.16]],
+    [135.86, "Und dann: noch a Runde!", 'z', [135.86, 136.42, 138.80, 139.52, 139.76]],
+    [143.00, "Game over!", 'z', [143.00, 143.70]],
+    [146.70, "Noch a Runde!", 'z', [146.70, 147.02, 147.30]],
+    [156.40, "Game over.", 'z', [156.40, 157.02]],
+    [158.56, "Noch a Runde?", 'z', [158.56, 158.68, 158.80]],
   ];
+  const ZEILEN = LIED.map(l => [l[1], l[2]]);
   /* Beginn jeder Zeile in Sekunden, gleiche Reihenfolge wie ZEILEN. null = die Zeile kommt im Song nicht vor. */
-  const ZEITEN = null;
+  const ZEITEN = LIED.map(l => l[0]);
+  /* Beginn jedes Wortes je Zeile (so viele Einträge wie Wörter), oder null: dann fallen die Wörter gleichmäßig herein. */
+  const WOERTER = LIED.map(l => l[3]);
 
   const SPR = {
     gut: ['Prost!', 'Sauber!', 'Sitzt!', 'Jawohl!'], ok: ['Passt.', 'Geht.', 'Knapp.'],
@@ -73,7 +108,7 @@
   function textZeile(now, T){
     g.save(); g.beginPath(); g.rect(0, 20, W, 67); g.clip();
     let i = -1;
-    if (T) for (let k = 0; k < ZEILEN.length; k++) if (T[k] != null && T[k] <= now + .05) i = k;
+    if (T) for (let k = 0; k < ZEILEN.length; k++) if (T[k] != null && T[k] <= now + .2) i = k;
     if (i < 0 || !T){
       // ohne Zeiten oder vor dem ersten Einsatz: der Titel federt im Takt
       const p = puls(now), y = 46 - Math.round(p * p * 4);
@@ -86,15 +121,16 @@
     const reihen = sc === 2 ? [norm(s)] : umbruch(s, 28).slice(0, 3), farbe = echo ? '#64b5f6' : GELB;
     const n = reihen.join(' ').split(' ').length, schritt = Math.min(.16, Math.max(.05, (ende - T[i]) * .5 / n));
     const zh = sc === 2 ? 18 : 11, y0 = 58 - Math.round(reihen.length * zh / 2) + (echo ? 4 : 0);
-    if (echo) text('Alle!', W / 2, y0 - 12, 1, WEISS, 'c');
+    if (echo) text('Alle!', W / 2, 23, 1, WEISS, 'c');
     let w = 0;
     reihen.forEach((r, j) => {
       let x = W / 2 - tw(r, sc) / 2;
       for (const wort of r.split(' ')){
-        const u = (now - (T[i] + w * schritt)) / .24;
+        const wz = WOERTER && T === ZEITEN && WOERTER[i] && WOERTER[i].length === n ? WOERTER[i][w] - .17 : T[i] + w * schritt - .17;
+        const u = (now - wz) / .24;
         if (u > 0){
           const dy = u < 1 ? -Math.round((1 - fall(u)) * 22) : 0, wack = echo ? Math.round((puls(now) - .5) * 2) : 0;
-          text(wort, x + wack, y0 + j * zh + dy, sc, u < .5 ? WEISS : farbe);
+          text(wort, x + wack, y0 + j * zh + dy, sc, u > .7 && u < 1.5 ? WEISS : farbe);     // landet genau, wenn das Wort gesungen wird, und blitzt kurz auf
         }
         x += (wort.length + 1) * 6 * sc; w++;
       }
